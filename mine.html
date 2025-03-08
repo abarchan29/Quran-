@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quran Recitation - Muhammad Siddiq Al-Minshawi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f9f9f9;
+    }
+  /*h1 {
+      text-align: center;
+      color: #333;
+    }*/
+  /* Add these new styles */
+    .perspective-container {
+      perspective: 1000px;
+      margin: 20px 0 40px; /* Add space around 3D text */
+    }
+       /* Additional decorative elements */
+        .background-shapes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .shape {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 10s infinite ease-in-out;
+        }
+  .shape:nth-child(1) {
+            width: 200px;
+            height: 200px;
+            top: -50px;
+            left: 10%;
+            animation-duration: 12s;
+        }
+
+        .shape:nth-child(2) {
+            width: 300px;
+            height: 300px;
+            top: 20%;
+            right: 15%;
+            animation-duration: 15s;
+        }
+
+        .shape:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            bottom: -50px;
+            left: 30%;
+            animation-duration: 9s;
+        }
+  @keyframes float {
+            0% {
+                transform: translateY(0) scale(1);
+            }
+            50% {
+                transform: translateY(-20px) scale(1.1);
+            }
+            100% {
+                transform: translateY(0) scale(1);
+            }
+        }
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: rotate 15s infinite linear;
+      text-shadow: 
+        0 0 10px rgba(255, 255, 255, 0.8),
+        0 0 20px rgba(255, 255, 255, 0.6),
+        0 0 30px rgba(255, 255, 255, 0.4),
+        0 0 40px rgba(255, 255, 255, 0.2);
+      color: #333; /* Original color preserved */
+    }
+    
+   /* @keyframes rotate {
+      0% { transform: rotateX(25deg) rotateY(-30deg); }
+      50% { transform: rotateX(25deg) rotateY(30deg); }
+      100% { transform: rotateX(25deg) rotateY(-30deg); }
+    }*/
+    
+    /* Keep existing styles */
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Enhanced background elements */
+    .background-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+   /* .bg-shape {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      animation: float 15s infinite ease-in-out;
+      transition: transform 0.5s;
+    }
+
+    .bg-shape:nth-child(1) {
+      width: 300px;
+      height: 300px;
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(45deg, rgba(179, 229, 252, 0.3), rgba(255, 255, 255, 0));
+      animation-duration: 20s;
+    }
+
+    .bg-shape:nth-child(2) {
+      width: 200px;
+      height: 200px;
+      bottom: -50px;
+      right: 10%;
+      background: linear-gradient(135deg, rgba(255, 235, 59, 0.2), rgba(255, 193, 7, 0.1));
+      animation-duration: 12s;
+    }
+
+    .bg-shape:nth-child(3) {
+      width: 150px;
+      height: 150px;
+      top: 20%;
+      left: 15%;
+      background: linear-gradient(60deg, rgba(128, 208, 199, 0.3), rgba(0, 150, 136, 0.1));
+      animation-duration: 18s;
+    }
+
+    .bg-shape:nth-child(4) {
+      width: 250px;
+      height: 250px;
+      bottom: 10%;
+      right: 25%;
+      background: linear-gradient(120deg, rgba(255, 128, 171, 0.2), rgba(233, 30, 99, 0.1));
+      animation-duration: 14s;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0) scale(1) rotate(0deg); }
+      50% { transform: translateY(-50px) scale(1.1) rotate(180deg); }
+      100% { transform: translateY(0) scale(1) rotate(360deg); }
+    }
+
+    /* Add moving particles */
+    /*.particles {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle, 
+        rgba(255,255,255,0.1) 10%, 
+        transparent 10.01%
+      );
+      background-size: 50px 50px;
+      animation: particles 3s linear infinite;
+    }
+
+    @keyframes particles {
+      0% { background-position: 0 0 }
+      100% { background-position: 50px 50px }
+    }
+*/
+  
+    .surah-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr); /* 2 columns */
+      gap: 15px;
+      justify-items: center;
+      margin-top: 120px; /* Add space for the floating container */
+    }
+    .surah-container {
+      text-align: center;
+      width: 100%;
+      max-width: 200px;
+      padding: 10px;
+      border-radius: 8px;
+      transition: transform 0.3s, box-shadow 0.3s, background-color 0.3s;
+    }
+    .surah-container.active {
+      background-color: #bbdefb; /* Light blue background for active container */
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Add subtle shadow */
+    }
+    .surah-container.floating {
+      position: fixed;
+      top: 100px; /* Distance from the top */
+      right: 70px; /* Distance from the right */
+      z-index: 1000; /* Ensure it stays on top */
+      transform: scale(1.1); /* Slightly enlarge the floating container */
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2); /* Stronger shadow for emphasis */
+    }
+    .surah-name {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #333;
+    }
+    .button-group {
+      display: flex;
+      flex-direction: row; /* Buttons in one line */
+      gap: 5px; /* Space between buttons */
+      justify-content: center; /* Center buttons horizontally */
+      align-items: center; /* Align buttons vertically */
+    }
+    .play-button, .pause-button, .stop-resume-button, .rewind-button {
+      padding: 5px 10px; /* Adjust padding for better appearance */
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.3s;
+      width: auto; /* Remove fixed width */
+    }
+    .play-button {
+      background-color: #e3f2fd; /* Light blue background */
+      color: #0d47a1; /* Dark blue text */
+    }
+    .pause-button {
+      background-color: #bbdefb; /* Medium light blue background */
+      color: #1565c0; /* Medium dark blue text */
+    }
+    .stop-resume-button {
+      background-color: #90caf9; /* Slightly darker blue background */
+      color: #0d47a1; /* Dark blue text */
+    }
+    .rewind-button {
+      background-color: #e3f2fd; /* Light blue background */
+      color: #0d47a1; /* Dark blue text */
+    }
+    .disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .play-button:hover:not(.disabled),
+    .pause-button:hover:not(.disabled),
+    .stop-resume-button:hover:not(.disabled),
+    .rewind-button:hover:not(.disabled) {
+      background-color: #bbdefb; /* Hover effect (medium light blue) */
+    }
+    .seek-slider {
+      width: 100%;
+      height: 3px;
+      margin: 5px 0;
+      accent-color: #ff6f00; /* Orange thumb color */
+      -webkit-appearance: none; /* Remove default styling */
+      background: #ffe0b2; /* Light orange track */
+      outline: none;
+    }
+    /* Webkit browsers (Chrome, Safari) */
+    .seek-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      background: #ff6f00; /* Dark orange thumb */
+      border-radius: 50%;
+      cursor: pointer;
+      margin-top: -4.5px; /* Center vertically */
+    }
+    .seek-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 3px;
+      background: #ffe0b2; /* Light orange track */
+    }
+    /* Firefox */
+    .seek-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      background: #ff6f00; /* Dark orange thumb */
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .seek-slider::-moz-range-track {
+      width: 100%;
+      height: 3px;
+      background: #ffe0b2; /* Light orange track */
+    }
+    .time-display {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #333;
+      margin-top: 5px;
+    }
+    .time-display span {
+      min-width: 35px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div  <div class="background-container">
+    <div class="particles"></div>
+    <div class="bg-shape"></div>
+    <div class="bg-shape"></div>
+    <div class="bg-shape"></div>
+    <div class="bg-shape"></div>
+  </div>
+  
+    <div class="perspective-container">
+  <h1>تجويد القرآن الكريم بصوت <br>محمد صديق المنشاوي</h1>
+    </div>
+
+  <div class="surah-grid" id="surahGrid"></div>
+
+  <script>
+    // Array of Arabic Surah names
+    const arabicSurahNames = [
+      "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس",
+      "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه",
+      "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم",
+      "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصّلت",
+      "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات",
+      "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف",
+      "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح",
+      "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير",
+      "الإنفطار", "المطففين", "الإنشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس",
+      "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر",
+      "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"
+    ];
+
+    // Helper function to format time as MM:SS
+    function formatTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const remainingSeconds = Math.floor(seconds % 60);
+      return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+    }
+
+    // Function to generate Surah containers with play/pause/stop-resume/rewind buttons
+    function generateSurahContainers() {
+      const surahGridContainer = document.getElementById('surahGrid');
+
+      // Loop through Surahs 001 to 114
+      for (let i = 1; i <= 114; i++) {
+        const surahNumber = String(i).padStart(3, '0'); // Format as 001, 002, etc.
+        const surahName = arabicSurahNames[i - 1]; // Get the Arabic name
+
+        // Create a container for each Surah
+        const container = document.createElement('div');
+        container.className = 'surah-container';
+
+        // Add Surah name
+        const nameElement = document.createElement('div');
+        nameElement.className = 'surah-name';
+        nameElement.textContent = surahName;
+
+        // Add button group
+        const buttonGroup = document.createElement('div');
+        buttonGroup.className = 'button-group';
+
+        // Create Play button
+        const playButton = document.createElement('button');
+        playButton.className = 'play-button';
+        playButton.textContent = '\u25B6'; // Unicode for play symbol
+        playButton.addEventListener('click', () => playSurah(surahNumber, container));
+
+        // Create Pause button
+        const pauseButton = document.createElement('button');
+        pauseButton.className = 'pause-button disabled'; // Initially disabled
+        pauseButton.textContent = '\u23F8'; // Unicode for pause symbol
+        pauseButton.addEventListener('click', () => pauseSurah(container));
+
+        // Create Stop/Resume button
+        const stopResumeButton = document.createElement('button');
+        stopResumeButton.className = 'stop-resume-button disabled'; // Initially disabled
+        stopResumeButton.textContent = '\u23F9'; // Unicode for stop symbol
+        stopResumeButton.addEventListener('click', () => stopOrResumeSurah(container));
+
+        // Create Rewind button
+        const rewindButton = document.createElement('button');
+        rewindButton.className = 'rewind-button disabled'; // Initially disabled
+        rewindButton.textContent = '\u23EA'; // Unicode for rewind symbol
+        rewindButton.addEventListener('click', () => rewindAudio(container));
+
+        // Add Seek Slider
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.className = 'seek-slider';
+        slider.min = 0;
+        slider.value = 0;
+        slider.disabled = true; // Disabled until audio loads
+
+        // Add Time Display
+        const timeDisplay = document.createElement('div');
+        timeDisplay.className = 'time-display';
+
+        const currentTime = document.createElement('span');
+        currentTime.textContent = '00:00';
+
+        const totalTime = document.createElement('span');
+        totalTime.textContent = '00:00';
+
+        timeDisplay.appendChild(currentTime);
+        timeDisplay.appendChild(totalTime);
+
+        // Append elements to the container
+        buttonGroup.appendChild(playButton);
+        buttonGroup.appendChild(pauseButton);
+        buttonGroup.appendChild(stopResumeButton);
+        buttonGroup.appendChild(rewindButton);
+        container.appendChild(nameElement);
+        container.appendChild(buttonGroup);
+        container.appendChild(slider);
+        container.appendChild(timeDisplay);
+
+        // Append the container to the grid
+        surahGridContainer.appendChild(container);
+      }
+    }
+
+    // Function to play a specific Surah
+    function playSurah(surahNumber, container) {
+      // Stop all other audios
+      stopAllAudios();
+
+      // Highlight the current container and make it floating
+      if (currentAudio && currentAudio.container) {
+        currentAudio.container.classList.remove('active', 'floating'); // Remove active and floating classes
+      }
+      container.classList.add('active', 'floating'); // Add active and floating classes to current container
+
+      // Get the Play, Pause, Stop/Resume, and Rewind buttons
+      const playButton = container.querySelector('.play-button');
+      const pauseButton = container.querySelector('.pause-button');
+      const stopResumeButton = container.querySelector('.stop-resume-button');
+      const rewindButton = container.querySelector('.rewind-button');
+      const slider = container.querySelector('.seek-slider');
+      const currentTime = container.querySelector('.time-display span:first-child');
+      const totalTime = container.querySelector('.time-display span:last-child');
+
+      // Enable Pause, Stop/Resume, and Rewind buttons, disable Play button
+      playButton.classList.add('disabled');
+      pauseButton.classList.remove('disabled');
+      stopResumeButton.classList.remove('disabled');
+      rewindButton.classList.remove('disabled');
+      stopResumeButton.textContent = '\u23F9'; // Unicode for stop symbol
+
+      // Create or reuse the audio element
+      const audioUrl = `https://archive.org/download/Muhammad-SiddiqAl-Minshawi-Mujawwad/${surahNumber}.mp3`;
+      const audio = new Audio(audioUrl);
+
+      // Update total time when metadata loads
+      audio.addEventListener('loadedmetadata', () => {
+        slider.max = audio.duration;
+        totalTime.textContent = formatTime(audio.duration);
+        slider.disabled = false;
+      });
+
+      // Update current time during playback
+      audio.addEventListener('timeupdate', () => {
+        slider.value = audio.currentTime;
+        currentTime.textContent = formatTime(audio.currentTime);
+      });
+
+      // Seek audio when slider is moved
+      slider.addEventListener('input', () => {
+        audio.currentTime = slider.value;
+      });
+
+      // Play the audio
+      audio.play().catch(error => {
+        alert(`Failed to load Surah ${surahNumber}: ${error.message}`);
+        resetButtons(container);
+      });
+
+      // Handle audio end event to reset buttons
+      audio.addEventListener('ended', () => resetButtons(container));
+
+      // Store the current audio for stopping later
+      currentAudio = { audio, container, slider };
+    }
+
+    // Function to pause the current Surah
+    function pauseSurah(container) {
+      if (currentAudio && currentAudio.container === container) {
+        currentAudio.audio.pause();
+      }
+    }
+
+    // Function to stop or resume the current Surah
+    function stopOrResumeSurah(container) {
+      if (currentAudio && currentAudio.container === container) {
+        const audio = currentAudio.audio;
+        const stopResumeButton = container.querySelector('.stop-resume-button');
+
+        if (audio.paused) {
+          audio.play();
+          stopResumeButton.textContent = '\u23F9'; // Unicode for stop symbol
+        } else {
+          audio.pause();
+          stopResumeButton.textContent = '\u25B6'; // Unicode for resume/play symbol
+        }
+      }
+    }
+
+    // Function to rewind the audio by 10 seconds
+    function rewindAudio(container) {
+      if (currentAudio && currentAudio.container === container) {
+        const audio = currentAudio.audio;
+        const slider = container.querySelector('.seek-slider');
+        const currentTimeElement = container.querySelector('.time-display span:first-child');
+
+        // Rewind by 10 seconds (or to the beginning if less than 10 seconds remain)
+        audio.currentTime = Math.max(0, audio.currentTime - 10);
+        slider.value = audio.currentTime;
+        currentTimeElement.textContent = formatTime(audio.currentTime);
+      }
+    }
+
+    // Function to reset buttons after playback ends or stops
+    function resetButtons(container) {
+      const playButton = container.querySelector('.play-button');
+      const pauseButton = container.querySelector('.pause-button');
+      const stopResumeButton = container.querySelector('.stop-resume-button');
+      const rewindButton = container.querySelector('.rewind-button');
+      const slider = container.querySelector('.seek-slider');
+      const currentTime = container.querySelector('.time-display span:first-child');
+      const totalTime = container.querySelector('.time-display span:last-child');
+
+      // Enable Play button, disable Pause, Stop/Resume, and Rewind buttons
+      playButton.classList.remove('disabled');
+      pauseButton.classList.add('disabled');
+      stopResumeButton.classList.add('disabled');
+      rewindButton.classList.add('disabled');
+      stopResumeButton.textContent = '\u23F9'; // Unicode for stop symbol
+      slider.value = 0;
+      slider.disabled = true;
+      currentTime.textContent = '00:00';
+      totalTime.textContent = '00:00';
+
+      // Remove active and floating classes from the container
+      container.classList.remove('active', 'floating');
+    }
+
+    // Function to stop all currently playing audios
+    function stopAllAudios() {
+      if (currentAudio) {
+        currentAudio.audio.pause();
+        currentAudio.audio.currentTime = 0; // Reset to the beginning
+        resetButtons(currentAudio.container);
+      }
+    }
+
+    // Generate the Surah containers on page load
+    generateSurahContainers();
+
+    // Global variable to track the currently playing audio and its container
+    let currentAudio = null;
+  </script>
+</body>
+</html>
