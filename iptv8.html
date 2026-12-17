@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>IPTV Studio Pro - Auto M3U Import & Top Buttons</title>
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #12121c 100%);
+            font-family: 'Segoe UI', system-ui, -apple-system, 'Inter', sans-serif;
+            color: #f0f0f0;
+            min-height: 100vh;
+        }
+
+        .main-toolbar {
+            background: rgba(8, 8, 16, 0.95);
+            backdrop-filter: blur(16px);
+            padding: 8px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .logo-area h1 {
+            font-size: 1.2rem;
+            margin: 0;
+            background: linear-gradient(125deg, #ff8c6b, #4ecdc4, #6c5ce7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo-area h1 i {
+            -webkit-text-fill-color: #ff8c6b;
+            margin-right: 8px;
+        }
+
+        .top-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .top-btn {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.5);
+            padding: 5px 12px;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .top-btn i {
+            margin-right: 5px;
+            font-size: 0.7rem;
+        }
+
+        .top-btn:hover {
+            background: #ff6b6b;
+            transform: translateY(-1px);
+        }
+
+        .top-btn.primary {
+            background: #4ecdc4;
+            border-color: #4ecdc4;
+        }
+
+        .stats-badge {
+            background: rgba(0,0,0,0.5);
+            padding: 4px 12px;
+            border-radius: 25px;
+            font-size: 0.7rem;
+            display: flex;
+            gap: 12px;
+        }
+
+        .player-section {
+            padding: 15px;
+            background: #050508;
+        }
+
+        .video-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 15px 25px -10px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .video-js {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            background-color: #000;
+        }
+
+        .channel-hint {
+            position: absolute;
+            top: 90%;
+            left: 15%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(0,0,0,0.9), rgba(0,0,0,0.98));
+            backdrop-filter: blur(8px);
+            color: white;
+            padding: 5px 14px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            z-index: 20;
+            text-align: center;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            border: 1px solid rgba(255,107,107,0.6);
+            box-shadow: 0 0 12px rgba(255,107,107,0.4);
+        }
+        
+        .channel-hint i {
+            margin-right: 5px;
+            color: #ff6b6b;
+            font-size: 0.7rem;
+        }
+        
+        .channel-hint.show {
+            opacity: 20;
+        }
+        
+        .channel-info {
+            background: linear-gradient(105deg, rgba(12, 12, 24, 0.95), rgba(18, 18, 32, 0.9));
+            backdrop-filter: blur(8px);
+            padding: 8px 15px;
+            border-radius: 14px;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .channel-logo {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+            background: white;
+            border-radius: 5px;
+            padding: 4px;
+        }
+
+        .channel-name {
+            font-size: 1rem;
+            font-weight: 700;
+            background: linear-gradient(120deg, #fff, #ffaa8a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .channels-sidebar {
+            background: rgba(6, 6, 12, 0.7);
+            backdrop-filter: blur(14px);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            height: calc(100vh - 70px);
+            overflow-y: auto;
+            position: sticky;
+            top: 70px;
+        }
+
+        .group-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 10px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .group-tab {
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.7rem;
+            border: none;
+            color: #e0e0e0;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .group-tab.active {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e6b);
+            color: white;
+        }
+
+        .group-tab .delete-group {
+            opacity: 0;
+            transition: opacity 0.2s;
+            font-size: 0.6rem;
+            background: rgba(0,0,0,0.5);
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .group-tab:hover .delete-group {
+            opacity: 1;
+        }
+
+        .channel-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            margin: 4px 6px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .channel-item:hover {
+            background: rgba(255, 107, 107, 0.15);
+            transform: translateX(3px);
+        }
+
+        .channel-item.active {
+            background: linear-gradient(95deg, rgba(255, 107, 107, 0.25), rgba(78, 205, 196, 0.2));
+            border-left: 3px solid #ff6b6b;
+        }
+
+        .channel-item-logo {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            background: white;
+            border-radius: 8px;
+            padding: 3px;
+        }
+
+        .channel-item-info {
+            flex: 1;
+        }
+
+        .channel-item-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .channel-item-group {
+            font-size: 0.65rem;
+            color: #aaa;
+        }
+
+        .channel-actions-top {
+            position: absolute;
+            top: 5px;
+            right: 6px;
+            display: flex;
+            gap: 3px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            background: rgba(0,0,0,0.6);
+            border-radius: 20px;
+            padding: 2px 5px;
+            backdrop-filter: blur(4px);
+        }
+
+        .channel-item:hover .channel-actions-top {
+            opacity: 1;
+        }
+
+        .edit-btn-top, .delete-btn-top, .move-up-btn, .move-down-btn {
+            background: rgba(0,0,0,0.8);
+            border: none;
+            color: white;
+            border-radius: 14px;
+            padding: 2px 6px;
+            font-size: 0.55rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .edit-btn-top:hover { background: #4ecdc4; color: #000; }
+        .delete-btn-top:hover { background: #ff6b6b; }
+        .move-up-btn:hover, .move-down-btn:hover { background: #ffaa44; }
+
+        .search-bar input {
+            width: 100%;
+            padding: 6px 12px;
+            background: rgba(20, 20, 36, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            color: white;
+            outline: none;
+            font-size: 0.8rem;
+        }
+
+        .modal-content {
+            background: #1e1e2e;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            color: white;
+        }
+        .form-control, .form-select {
+            background: #2a2a3a;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            font-size: 0.85rem;
+            padding: 6px 10px;
+        }
+        @media (max-width: 768px) {
+            .channels-sidebar { height: 320px; position: relative; top: 0; }
+            .channel-actions-top { opacity: 1; top: 4px; right: 4px; }
+            .channel-hint { font-size: 0.7rem; padding: 4px 10px; white-space: nowrap; }
+            .main-toolbar { flex-direction: column; align-items: stretch; }
+        }
+        .m3u-import-panel {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 15px;
+        }
+        .import-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        .import-tab {
+            padding: 5px 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .import-tab.active {
+            background: #ff6b6b;
+        }
+        .import-content {
+            display: none;
+        }
+        .import-content.active {
+            display: block;
+        }
+        .fullscreen-hint {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(0,0,0,0.6);
+            padding: 3px 8px;
+            border-radius: 15px;
+            font-size: 0.6rem;
+            color: #ccc;
+            pointer-events: none;
+            z-index: 15;
+        }
+        .toast-notif {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2ecc71;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            z-index: 2000;
+            animation: fadeInOut 2s ease;
+        }
+        .toast-notif.error {
+            background: #e74c3c;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(20px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(20px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-toolbar">
+    <div class="logo-area">
+        <h1>
+            <i class="fas fa-tv"></i> IPTV Studio Pro
+            <span style="font-size: 0.6rem;">📁 M3U Auto-Import | ⛶ Click fullscreen</span>
+        </h1>
+    </div>
+    <div class="top-buttons">
+        <button class="top-btn primary" id="import-m3u-btn-top"><i class="fas fa-file-upload"></i> M3U Import</button>
+        <button class="top-btn" id="add-channel-btn-top"><i class="fas fa-plus"></i> Ajouter</button>
+        <button class="top-btn" id="export-data-btn-top"><i class="fas fa-download"></i> Export JSON</button>
+        <button class="top-btn" id="batch-edit-btn-top"><i class="fas fa-edit"></i> Batch edit</button>
+    </div>
+    <div class="stats-badge">
+        <span><i class="fas fa-list"></i> <span id="channel-count-top">0</span> chaînes</span>
+        <span><i class="fas fa-tags"></i> <span id="group-count-top">0</span> groupes</span>
+    </div>
+</div>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div class="col-lg-3 col-md-4 channels-sidebar">
+            <div class="search-bar p-2">
+                <input type="text" id="search-input" placeholder="🔍 Rechercher une chaîne..." autocomplete="off">
+            </div>
+            <div class="group-tabs" id="group-tabs">
+                <button class="group-tab active" data-group="all">📺 Toutes</button>
+            </div>
+            <div class="channel-list" id="channel-list">
+                <div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Chargement...</div>
+            </div>
+        </div>
+        
+        <div class="col-lg-9 col-md-8 main-content p-0">
+            <div class="player-section">
+                <div class="video-container" id="video-container">
+                    <video id="my-video" class="video-js vjs-big-play-centered" controls preload="auto" playsinline>
+                        <p class="vjs-no-js">Activez JavaScript</p>
+                    </video>
+                    <div class="fullscreen-hint">
+                        <i class="fas fa-arrows-alt"></i> Cliquez = plein écran
+                    </div>
+                    <div id="channel-hint" class="channel-hint">
+                        <i class="fas fa-tv"></i> <span id="hint-channel-name"></span>
+                    </div>
+                </div>
+                <div class="channel-info" id="channel-info">
+                    <img id="current-logo" class="channel-logo" src="https://via.placeholder.com/42?text=TV" alt="Logo">
+                    <div style="flex:1">
+                        <div class="channel-name" id="current-name">Sélectionnez une chaîne</div>
+                        <div class="small text-muted" id="now-playing" style="font-size:0.7rem"><i class="fas fa-play-circle"></i> Prêt</div>
+                    </div>
+                    <div class="channel-group" id="current-group" style="font-size:0.7rem"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Import M3U avec validation automatique -->
+<div class="modal fade" id="m3uImportModal" tabindex="-1">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h5 class="modal-title" style="font-size:1rem"><i class="fas fa-file-video"></i> Importer M3U (auto-validation)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="import-tabs">
+                    <div class="import-tab active" data-tab="file"><i class="fas fa-file"></i> Fichier</div>
+                    <div class="import-tab" data-tab="url"><i class="fas fa-link"></i> Lien URL</div>
+                    <div class="import-tab" data-tab="text"><i class="fas fa-code"></i> Texte brut</div>
+                </div>
+                
+                <div class="import-content active" id="tab-file">
+                    <div class="m3u-import-panel">
+                        <label class="form-label">Sélectionner un fichier M3U/M3U8</label>
+                        <input type="file" id="m3u-file-input" accept=".m3u,.m3u8,text/plain,application/vnd.apple.mpegurl" class="form-control form-control-sm">
+                        <div class="url-status mt-1" id="file-status"></div>
+                        <small class="text-muted">Le fichier est validé et importé automatiquement</small>
+                    </div>
+                </div>
+                
+                <div class="import-content" id="tab-url">
+                    <div class="m3u-import-panel">
+                        <label class="form-label">URL de la playlist M3U</label>
+                        <div class="input-group input-group-sm">
+                            <input type="url" class="form-control" id="m3u-url-input" placeholder="https://exemple.com/playlist.m3u">
+                            <button class="btn btn-primary btn-sm" id="fetch-m3u-btn" style="background:#4ecdc4;">Valider & Importer</button>
+                        </div>
+                        <div class="url-status" id="url-status"></div>
+                        <small class="text-muted">L'URL est validée et importée automatiquement après chargement</small>
+                    </div>
+                </div>
+                
+                <div class="import-content" id="tab-text">
+                    <div class="m3u-import-panel">
+                        <label class="form-label">Coller le contenu M3U brut</label>
+                        <textarea class="form-control" id="m3u-raw-text" rows="5" style="font-size:0.75rem" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot; group-title=&quot;News&quot;,TF1&#10;https://stream.tf1.fr/playlist.m3u8"></textarea>
+                        <button class="btn btn-success btn-sm mt-2" id="parse-raw-btn"><i class="fas fa-check"></i> Valider & Importer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Édition Chaîne -->
+<div class="modal fade" id="channelModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h5 class="modal-title" style="font-size:0.95rem"><i class="fas fa-edit"></i> Éditer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="channel-form">
+                    <input type="hidden" id="edit-index" value="-1">
+                    <div class="mb-2">
+                        <label class="form-label">Nom *</label>
+                        <input type="text" class="form-control form-control-sm" id="channel-name" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Logo URL</label>
+                        <input type="url" class="form-control form-control-sm" id="channel-logo" placeholder="https://...">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">URL du flux *</label>
+                        <input type="url" class="form-control form-control-sm" id="channel-url" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Groupe</label>
+                        <select class="form-select form-select-sm" id="channel-group-select"></select>
+                        <div class="mt-1">
+                            <input type="text" class="form-control form-control-sm" id="channel-group-new" placeholder="ou nouveau groupe">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary btn-sm" id="save-channel-btn" style="background:#ff6b6b;">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Batch Edit -->
+<div class="modal fade" id="batchModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h5 class="modal-title" style="font-size:0.95rem"><i class="fas fa-edit"></i> Édition multiple</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Rechercher/remplacer</label>
+                <div class="input-group input-group-sm mb-2">
+                    <input type="text" class="form-control" id="batch-search" placeholder="Rechercher">
+                    <input type="text" class="form-control" id="batch-replace" placeholder="Remplacer">
+                </div>
+                <button class="btn btn-primary btn-sm w-100 mb-2" id="batch-replace-btn">Remplacer dans les noms</button>
+                <hr class="my-2">
+                <label class="form-label">Changer groupe pour toutes</label>
+                <select class="form-select form-select-sm mb-2" id="batch-group-all"></select>
+                <button class="btn btn-warning btn-sm w-100 mb-2" id="batch-change-group-btn">Appliquer groupe</button>
+                <hr class="my-2">
+                <button class="btn btn-danger btn-sm w-100" id="batch-delete-all">Supprimer tout</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let channels = [
+        { name: "2M Maroc", logo: "https://i.imgur.com/PJYTfHi.png", url: "https://5.253.46.190:8000/play/a0e9/index.m3u8", group: "Général" },
+        { name: "France 24", logo: "https://i.imgur.com/K7Zc0yE.png", url: "https://france24-hls-francais.akamaized.net/live_edge/france24_fr/playlist.m3u8", group: "News" },
+        { name: "TYC Sports", logo: "https://i.imgur.com/2HvJx5k.png", url: "https://live-04-11-tyc24.vodgc.net/tyc24/index_tyc24_1080.m3u8", group: "Sports" }
+    ];
+
+    let player = null;
+    let currentChannel = null;
+    let activeGroup = "all";
+    let searchTerm = "";
+    let hintTimeout = null;
+
+    function showNotification(message, isError = false) {
+        const notif = document.createElement('div');
+        notif.className = `toast-notif ${isError ? 'error' : ''}`;
+        notif.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-triangle' : 'fa-check-circle'}"></i> ${message}`;
+        document.body.appendChild(notif);
+        setTimeout(() => notif.remove(), 2000);
+    }
+
+    function showChannelHint(channelName) {
+        const hintElement = document.getElementById('channel-hint');
+        const hintNameSpan = document.getElementById('hint-channel-name');
+        if (!hintElement || !hintNameSpan) return;
+        hintNameSpan.textContent = channelName;
+        hintElement.classList.remove('show');
+        void hintElement.offsetWidth;
+        hintElement.classList.add('show');
+        if (hintTimeout) clearTimeout(hintTimeout);
+        hintTimeout = setTimeout(() => {
+            hintElement.classList.remove('show');
+        }, 1800);
+    }
+
+    function updateTopStats() {
+        document.getElementById('channel-count-top').innerHTML = channels.length;
+        const groups = new Set(channels.map(c => c.group || "Général"));
+        document.getElementById('group-count-top').innerHTML = groups.size;
+    }
+
+    function saveToLocalStorage() { localStorage.setItem("iptv_channels", JSON.stringify(channels)); updateTopStats(); }
+    function loadFromLocalStorage() {
+        const saved = localStorage.getItem("iptv_channels");
+        if (saved) { try { const parsed = JSON.parse(saved); if (Array.isArray(parsed) && parsed.length) channels = parsed; } catch(e) {} }
+        updateTopStats();
+    }
+
+    function getUniqueGroups() {
+        const groups = new Set(channels.map(c => c.group || "Général"));
+        return ["all", ...Array.from(groups).sort()];
+    }
+
+    function renderGroups() {
+        const groups = getUniqueGroups();
+        const container = document.getElementById('group-tabs');
+        container.innerHTML = groups.map(group => `
+            <button class="group-tab ${group === activeGroup ? 'active' : ''}" data-group="${group}">
+                ${group === 'all' ? '📺 Toutes' : group}
+                ${group !== 'all' ? `<span class="delete-group" data-group-delete="${group}"><i class="fas fa-times"></i></span>` : ''}
+            </button>
+        `).join('');
+        
+        document.querySelectorAll('.group-tab').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-group')) return;
+                activeGroup = tab.dataset.group;
+                renderGroups();
+                renderChannels();
+            });
+        });
+        
+        document.querySelectorAll('.delete-group').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const groupToDelete = btn.dataset.groupDelete;
+                if (confirm(`Supprimer le groupe "${groupToDelete}" ?`)) {
+                    channels.forEach(ch => { if (ch.group === groupToDelete) ch.group = "Général"; });
+                    saveToLocalStorage();
+                    if (activeGroup === groupToDelete) activeGroup = "all";
+                    renderGroups();
+                    renderChannels();
+                    showNotification(`Groupe "${groupToDelete}" supprimé`);
+                }
+            });
+        });
+    }
+
+    function renderChannels() {
+        const filtered = channels.filter(ch => {
+            const groupMatch = activeGroup === "all" || (ch.group || "Général") === activeGroup;
+            const searchMatch = ch.name.toLowerCase().includes(searchTerm.toLowerCase());
+            return groupMatch && searchMatch;
+        });
+        const container = document.getElementById('channel-list');
+        if (filtered.length === 0) { container.innerHTML = '<div class="text-center p-3 text-muted"><i class="fas fa-search"></i> Aucune chaîne</div>'; return; }
+        
+        container.innerHTML = filtered.map((ch) => {
+            const originalIdx = channels.findIndex(c => c.name === ch.name && c.url === ch.url);
+            return `
+            <div class="channel-item" data-name="${escapeHtml(ch.name)}">
+                <img class="channel-item-logo" src="${ch.logo || 'https://via.placeholder.com/32?text=TV'}" onerror="this.src='https://via.placeholder.com/32?text=TV'">
+                <div class="channel-item-info">
+                    <div class="channel-item-name">${escapeHtml(ch.name)}</div>
+                    <div class="channel-item-group">${escapeHtml(ch.group || "Général")}</div>
+                </div>
+                <div class="channel-actions-top">
+                    <button class="move-up-btn" data-move-index="${originalIdx}" title="Monter"><i class="fas fa-arrow-up"></i></button>
+                    <button class="move-down-btn" data-move-index="${originalIdx}" title="Descendre"><i class="fas fa-arrow-down"></i></button>
+                    <button class="edit-btn-top" data-edit-index="${originalIdx}" title="Modifier"><i class="fas fa-edit"></i></button>
+                    <button class="delete-btn-top" data-delete-index="${originalIdx}" title="Supprimer"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>`;
+        }).join('');
+        
+        document.querySelectorAll('.channel-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (e.target.closest('.edit-btn-top') || e.target.closest('.delete-btn-top') || 
+                    e.target.closest('.move-up-btn') || e.target.closest('.move-down-btn')) return;
+                const name = item.dataset.name;
+                const channel = channels.find(c => c.name === name);
+                if (channel) loadChannel(channel);
+            });
+        });
+        
+        document.querySelectorAll('.edit-btn-top').forEach(btn => {
+            btn.addEventListener('click', (e) => { e.stopPropagation(); const idx = parseInt(btn.dataset.editIndex); openEditModal(idx); });
+        });
+        
+        document.querySelectorAll('.delete-btn-top').forEach(btn => {
+            btn.addEventListener('click', (e) => { e.stopPropagation(); const idx = parseInt(btn.dataset.deleteIndex); if (confirm(`Supprimer "${channels[idx].name}" ?`)) { channels.splice(idx,1); saveToLocalStorage(); if(currentChannel && channels.findIndex(c => c.name === currentChannel.name) === -1) currentChannel=null; renderGroups(); renderChannels(); if(channels.length>0 && !currentChannel) loadChannel(channels[0]); showNotification(`"${channels[idx]?.name || 'Chaîne'}" supprimée`); } });
+        });
+        
+        document.querySelectorAll('.move-up-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.dataset.moveIndex);
+                if (idx > 0) { [channels[idx-1], channels[idx]] = [channels[idx], channels[idx-1]]; }
+                saveToLocalStorage();
+                renderChannels();
+                if (currentChannel) {
+                    const newIdx = channels.findIndex(c => c.name === currentChannel.name);
+                    if (newIdx !== -1) currentChannel = channels[newIdx];
+                }
+            });
+        });
+        
+        document.querySelectorAll('.move-down-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.dataset.moveIndex);
+                if (idx < channels.length-1) { [channels[idx], channels[idx+1]] = [channels[idx+1], channels[idx]]; }
+                saveToLocalStorage();
+                renderChannels();
+            });
+        });
+        
+        if (currentChannel) {
+            const activeItem = document.querySelector(`.channel-item[data-name="${currentChannel.name}"]`);
+            if (activeItem) activeItem.classList.add('active');
+        }
+    }
+    
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    function initPlayer() {
+        player = videojs('my-video', { 
+            controls: true, 
+            autoplay: false, 
+            preload: 'auto', 
+            fluid: true, 
+            liveui: true,
+            html5: { hls: { enableLowInitialPlaylist: true } }
+        });
+        
+        player.on('error', () => { document.getElementById('now-playing').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Flux indispo'; });
+        player.on('playing', () => { if(currentChannel) document.getElementById('now-playing').innerHTML = `<i class="fas fa-play"></i> ${currentChannel.name}`; });
+        
+        player.ready(() => {
+            const videoElement = document.querySelector('.video-js');
+            if (videoElement) {
+                videoElement.addEventListener('click', (e) => {
+                    const isControl = e.target.closest('.vjs-control') || e.target.closest('.vjs-button');
+                    if (!isControl) {
+                        if (player.isFullscreen()) player.exitFullscreen();
+                        else player.requestFullscreen();
+                    }
+                });
+            }
+            if (channels.length > 0 && !currentChannel) setTimeout(() => loadChannel(channels[0]), 300);
+        });
+    }
+    
+    function loadChannel(channel) {
+        if (!player) return;
+        currentChannel = channel;
+        showChannelHint(channel.name);
+        document.getElementById('current-name').innerHTML = channel.name;
+        document.getElementById('current-logo').src = channel.logo || 'https://via.placeholder.com/42?text=TV';
+        document.getElementById('current-group').innerHTML = channel.group || "Général";
+        document.getElementById('now-playing').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Chargement...';
+        player.src({ src: channel.url, type: 'application/x-mpegURL' });
+        const playPromise = player.play();
+        if (playPromise) playPromise.catch(() => { document.getElementById('now-playing').innerHTML = '<i class="fas fa-play-circle"></i> Cliquez lecture'; });
+        renderChannels();
+    }
+    
+    const modalChannel = new bootstrap.Modal(document.getElementById('channelModal'));
+    function updateGroupSelect() {
+        const groups = [...new Set(channels.map(c => c.group || "Général"))].sort();
+        document.getElementById('channel-group-select').innerHTML = '<option value="">-- Sélectionner --</option>' + groups.map(g => `<option value="${g}">${g}</option>`).join('');
+    }
+    
+    function openEditModal(index) {
+        const ch = channels[index];
+        updateGroupSelect();
+        document.getElementById('edit-index').value = index;
+        document.getElementById('channel-name').value = ch.name;
+        document.getElementById('channel-logo').value = ch.logo || '';
+        document.getElementById('channel-url').value = ch.url;
+        document.getElementById('channel-group-select').value = ch.group || 'Général';
+        document.getElementById('channel-group-new').value = '';
+        modalChannel.show();
+    }
+    
+    function openAddModal() {
+        updateGroupSelect();
+        document.getElementById('edit-index').value = "-1";
+        document.getElementById('channel-form').reset();
+        modalChannel.show();
+    }
+    
+    document.getElementById('save-channel-btn').onclick = () => {
+        const name = document.getElementById('channel-name').value.trim();
+        const logo = document.getElementById('channel-logo').value.trim();
+        const url = document.getElementById('channel-url').value.trim();
+        const selectedGroup = document.getElementById('channel-group-select').value;
+        const newGroup = document.getElementById('channel-group-new').value.trim();
+        let group = newGroup || selectedGroup || "Général";
+        if(!name || !url) { alert("Nom et URL requis"); return; }
+        const editIndex = parseInt(document.getElementById('edit-index').value);
+        const newChannel = { name, logo: logo || "https://via.placeholder.com/42?text=TV", url, group };
+        if(editIndex >=0 && editIndex < channels.length) channels[editIndex] = newChannel;
+        else channels.push(newChannel);
+        saveToLocalStorage();
+        renderGroups(); renderChannels();
+        if(currentChannel && currentChannel.name === (editIndex>=0 ? channels[editIndex]?.name : newChannel.name)) loadChannel(newChannel);
+        else if(channels.length>0 && !currentChannel) loadChannel(channels[0]);
+        modalChannel.hide();
+        showNotification(`Chaîne "${name}" ${editIndex>=0 ? 'modifiée' : 'ajoutée'}`);
+    };
+    
+    // ==================== PARSER M3U AVEC VALIDATION ====================
+    function parseAndValidateM3U(content, sourceType) {
+        const lines = content.split(/\r?\n/);
+        const channelsList = [];
+        let currentExtinf = null;
+        let foundValid = false;
+        
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i].trim();
+            if (line.startsWith('#EXTINF:')) {
+                const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+                const groupMatch = line.match(/group-title="([^"]*)"/);
+                const titleMatch = line.match(/,([^,]+)$/);
+                let name = titleMatch ? titleMatch[1].trim() : "Chaîne";
+                let logo = logoMatch ? logoMatch[1] : "";
+                let group = groupMatch ? groupMatch[1] : "Général";
+                if (name.length > 100) name = name.substring(0, 100);
+                currentExtinf = { name, logo, group };
+            }
+            else if (line && !line.startsWith('#') && currentExtinf && (line.startsWith('http://') || line.startsWith('https://'))) {
+                channelsList.push({
+                    name: currentExtinf.name,
+                    logo: currentExtinf.logo || "https://via.placeholder.com/42?text=TV",
+                    url: line,
+                    group: currentExtinf.group || "Général"
+                });
+                foundValid = true;
+                currentExtinf = null;
+            }
+            else if (line && !line.startsWith('#') && !currentExtinf && (line.startsWith('http://') || line.startsWith('https://'))) {
+                channelsList.push({ name: "Chaîne " + (channelsList.length+1), logo: "https://via.placeholder.com/42?text=TV", url: line, group: "Général" });
+                foundValid = true;
+            }
+        }
+        
+        if (!foundValid || channelsList.length === 0) {
+            throw new Error("Aucune chaîne valide trouvée dans le fichier M3U");
+        }
+        
+        return channelsList;
+    }
+    
+    function importChannels(newChannels) {
+        channels = newChannels;
+        saveToLocalStorage();
+        renderGroups();
+        renderChannels();
+        if (channels.length > 0) loadChannel(channels[0]);
+        showNotification(`${channels.length} chaînes importées avec succès !`);
+        return true;
+    }
+    
+    async function importM3UFromUrl(url) {
+        const statusDiv = document.getElementById('url-status');
+        statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validation et chargement...';
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const content = await response.text();
+            const parsed = parseAndValidateM3U(content, 'url');
+            importChannels(parsed);
+            statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ✅ ${parsed.length} chaînes importées automatiquement !`;
+            setTimeout(() => statusDiv.innerHTML = '', 2000);
+            return true;
+        } catch(e) {
+            statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ❌ Erreur: ${e.message}`;
+            showNotification(`Erreur d'import: ${e.message}`, true);
+            return false;
+        }
+    }
+    
+    const m3uImportModal = new bootstrap.Modal(document.getElementById('m3uImportModal'));
+    
+    document.getElementById('import-m3u-btn-top').onclick = () => m3uImportModal.show();
+    document.getElementById('add-channel-btn-top').onclick = () => openAddModal();
+    document.getElementById('export-data-btn-top').onclick = () => {
+        const dataStr = JSON.stringify(channels, null, 2);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `iptv_${Date.now()}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showNotification("Export JSON effectué");
+    };
+    document.getElementById('batch-edit-btn-top').onclick = () => {
+        const groups = [...new Set(channels.map(c => c.group || "Général"))].sort();
+        document.getElementById('batch-group-all').innerHTML = groups.map(g => `<option value="${g}">${g}</option>`).join('');
+        new bootstrap.Modal(document.getElementById('batchModal')).show();
+    };
+    
+    // Tabs import
+    document.querySelectorAll('.import-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.import-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.import-content').forEach(c => c.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+        });
+    });
+    
+    // FILE IMPORT - validation automatique immédiate
+    document.getElementById('m3u-file-input').addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = parseAndValidateM3U(ev.target.result, 'file');
+                    importChannels(parsed);
+                    document.getElementById('file-status').innerHTML = `<i class="fas fa-check-circle"></i> ✅ ${parsed.length} chaînes importées automatiquement !`;
+                    setTimeout(() => {
+                        document.getElementById('file-status').innerHTML = '';
+                        m3uImportModal.hide();
+                    }, 1500);
+                } catch(e) {
+                    document.getElementById('file-status').innerHTML = `<i class="fas fa-exclamation-triangle"></i> ❌ ${e.message}`;
+                    showNotification(e.message, true);
+                }
+            };
+            reader.onerror = () => {
+                document.getElementById('file-status').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Erreur de lecture du fichier';
+                showNotification("Erreur de lecture du fichier", true);
+            };
+            reader.readAsText(file);
+        }
+    });
+    
+    // URL IMPORT avec validation automatique
+    document.getElementById('fetch-m3u-btn').onclick = async () => {
+        const url = document.getElementById('m3u-url-input').value.trim();
+        if (!url) { showNotification("Veuillez entrer une URL valide", true); return; }
+        const success = await importM3UFromUrl(url);
+        if (success) setTimeout(() => m3uImportModal.hide(), 1200);
+    };
+    
+    // RAW TEXT IMPORT
+    document.getElementById('parse-raw-btn').onclick = () => {
+        const raw = document.getElementById('m3u-raw-text').value.trim();
+        if (!raw) { showNotification("Veuillez coller du contenu M3U", true); return; }
+        try {
+            const parsed = parseAndValidateM3U(raw, 'text');
+            importChannels(parsed);
+            showNotification(`${parsed.length} chaînes importées !`);
+            m3uImportModal.hide();
+            document.getElementById('m3u-raw-text').value = '';
+        } catch(e) {
+            showNotification(e.message, true);
+        }
+    };
+    
+    // Batch handlers
+    document.getElementById('batch-replace-btn').onclick = () => {
+        const search = document.getElementById('batch-search').value;
+        const replace = document.getElementById('batch-replace').value;
+        if(!search) { showNotification("Entrez un texte à rechercher", true); return; }
+        let count = 0;
+        channels.forEach(ch => { if(ch.name.includes(search)) { ch.name = ch.name.replaceAll(search, replace); count++; } });
+        if(count > 0) { saveToLocalStorage(); renderGroups(); renderChannels(); showNotification(`${count} chaînes modifiées`); }
+        else showNotification("Aucune correspondance", true);
+    };
+    
+    document.getElementById('batch-change-group-btn').onclick = () => {
+        const newGroup = document.getElementById('batch-group-all').value;
+        if(confirm(`Changer toutes les ${channels.length} chaînes vers "${newGroup}" ?`)) {
+            channels.forEach(ch => ch.group = newGroup);
+            saveToLocalStorage();
+            renderGroups(); renderChannels();
+            showNotification(`Groupe "${newGroup}" appliqué à toutes les chaînes`);
+        }
+    };
+    
+    document.getElementById('batch-delete-all').onclick = () => {
+        if(confirm("⚠️ SUPPRIMER TOUTES LES CHAÎNES ? Cette action est irréversible.")) {
+            channels = []; saveToLocalStorage(); currentChannel = null; renderGroups(); renderChannels();
+            showNotification("Toutes les chaînes ont été supprimées");
+            bootstrap.Modal.getInstance(document.getElementById('batchModal')).hide();
+        }
+    };
+    
+    document.getElementById('search-input').addEventListener('input', (e) => { searchTerm = e.target.value; renderChannels(); });
+    
+    loadFromLocalStorage();
+    initPlayer();
+    renderGroups();
+    renderChannels();
+</script>
+</body>
+</html>

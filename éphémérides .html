@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Calendrier Éphémérides & Météo - Moirans (Météo-France)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #e0eafc, #cfdef3);
+            color: #2c3e50;
+        }
+
+        .calendar-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(to right, #4a6fa5, #6b8cbc);
+            color: white;
+        }
+
+        .header button {
+            background: white;
+            color: #4a6fa5;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: transform 0.2s, background 0.3s;
+        }
+
+        .header button:hover {
+            background: #f0f0f0;
+            transform: scale(1.05);
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            background: #f8f9fc;
+            text-align: center;
+            font-weight: bold;
+            padding: 12px 0;
+            color: #4a6fa5;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background: #dfe4ea;
+        }
+
+        .day-cell {
+            min-height: 140px;
+            background: white;
+            padding: 10px;
+            position: relative;
+            word-wrap: break-word;
+            transition: background-color 0.2s;
+        }
+
+        .day-cell:hover {
+            background-color: #f9f9ff;
+        }
+
+        .other-month {
+            background-color: #fafafa;
+            color: #bbb;
+        }
+
+        .current-day {
+            background-color: #e3f2fd !important;
+            border: 2px solid #bbdefb;
+        }
+
+        .moon-phase {
+            font-size: 1.5em;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .weather {
+            font-size: 1.2em;
+            text-align: center;
+            margin-top: 3px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+        }
+
+        small {
+            display: block;
+            font-size: 0.8em;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calendar-container">
+    <div class="header">
+        <button id="prev-btn">&lt; Précédent</button>
+        <h2 id="month-year-title">Mars 2026</h2>
+        <button id="next-btn">Suivant &gt;</button>
+    </div>
+    <div class="weekdays">
+        <div>Lun</div>
+        <div>Mar</div>
+        <div>Mer</div>
+        <div>Jeu</div>
+        <div>Ven</div>
+        <div>Sam</div>
+        <div>Dim</div>
+    </div>
+    <div id="days-container" class="days-grid">
+        <div class="loading">Chargement du calendrier...</div>
+    </div>
+</div>
+
+<script>
+    // Coordonnées de Moirans
+    const coords = { lat: 45.2333, lng: 5.7333 };
+
+    let currentDate = new Date(); // Date actuelle (peut être changée pour test)
+
+    function getMoonPhaseIcon(date) {
+        const epoch = 2451549.5;
+        const lunarCycle = 29.53058867;
+        const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000 + 2440587.5;
+        const daysSinceEpoch = today - epoch;
+        const lunarAge = daysSinceEpoch % lunarCycle;
+        const phaseIndex = Math.floor((lunarAge / lunarCycle) * 8) % 8;
+
+        const icons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+        return icons[phaseIndex];
+    }
+
+    function getWeatherIcon(weatherCode) {
+        // Correspondance simplifiée des codes météo Open-Meteo
+        const icons = {
+            0: '☀️',     // Clear sky
+            1: '🌤️',    // Mainly clear
+            2: '⛅',     // Partly cloudy
+            3: '☁️',     // Overcast
+            45: '🌫️',   // Fog
+            48: '🌫️',   // Depositing rime fog
+            51: '🌦️',   // Light drizzle
+            53: '🌧️',   // Moderate drizzle
+            55: '🌧️',   // Dense drizzle
+            61: '🌧️',   // Slight rain
+            63: '🌧️',   // Moderate rain
+            65: '⛈️',   // Heavy rain
+            71: '🌨️',   // Slight snow
+            73: '❄️',   // Moderate snow
+            75: '❄️',   // Heavy snow
+            77: '🌨️',   // Snow grains
+            80: '🌦️',   // Slight rain showers
+            81: '🌧️',   // Moderate rain showers
+            82: '⛈️',   // Violent rain showers
+            85: '🌨️',   // Snow showers
+            86: '🌨️',   // Snow showers
+            95: '⛈️',   // Thunderstorm
+            96: '⛈️',   // Thunderstorm with hail
+            99: '⛈️',   // Thunderstorm with hail,
+        };
+        return icons[weatherCode] || '❓';
+    }
+
+    async function loadDayData(year, month, day, element) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+        // 1. Charger les éphémérides (lever/coucher du soleil)
+        const sunriseUrl = `https://api.sunrise-sunset.org/json?lat=${coords.lat}&lng=${coords.lng}&date=${dateStr}&formatted=0`;
+        try {
+            const response = await fetch(sunriseUrl);
+            const data = await response.json();
+
+            if (data.status === "OK") {
+                const sunrise = new Date(data.results.sunrise).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const sunset = new Date(data.results.sunset).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+                element.innerHTML += `<br><small>☀️ ↑ ${sunrise}<br>↓ ${sunset}</small>`;
+            }
+        } catch (e) {
+            element.innerHTML += "<br><small>Erreur éphémérides</small>";
+        }
+
+        // 2. Charger les données météo
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lng}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&start_date=${dateStr}&end_date=${dateStr}`;
+        try {
+            const response = await fetch(weatherUrl);
+            const data = await response.json();
+
+            if (data.daily.time.length > 0) {
+                const tempMax = data.daily.temperature_2m_max[0];
+                const tempMin = data.daily.temperature_2m_min[0];
+                const weatherCode = data.daily.weathercode[0];
+
+                const weatherIcon = getWeatherIcon(weatherCode);
+                element.innerHTML += `<div class="weather">${weatherIcon} ${tempMin.toFixed(1)}°/${tempMax.toFixed(1)}°C</div>`;
+            }
+        } catch (e) {
+            element.innerHTML += "<br><small>Erreur météo</small>";
+        }
+
+        // 3. Ajouter la phase lunaire
+        const moonIcon = getMoonPhaseIcon(new Date(year, month, day));
+        element.innerHTML += `<div class="moon-phase">${moonIcon}</div>`;
+    }
+
+    function updateCalendar(date) {
+        const year = date.getFullYear();
+        const month = date.getMonth(); // Janvier = 0
+
+        // Mise à jour du titre
+        document.getElementById("month-year-title").textContent =
+            `${date.toLocaleString('fr-FR', { month: 'long', year: 'numeric' })}`;
+
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+
+        // Calcul correct du premier jour (Lundi = 0)
+        let startDay = firstDay.getDay();
+        if (startDay === 0) startDay = 7;
+        startDay -= 1;
+
+        const daysContainer = document.getElementById("days-container");
+        daysContainer.innerHTML = "";
+
+        // Remplissage des cellules vides avant le 1er
+        for (let i = 0; i < startDay; i++) {
+            const emptyCell = document.createElement("div");
+            emptyCell.classList.add("day-cell", "other-month");
+            daysContainer.appendChild(emptyCell);
+        }
+
+        // Remplissage des jours du mois
+        for (let day = 1; day <= lastDay.getDate(); day++) {
+            const dayDate = new Date(year, month, day);
+            const dayElement = document.createElement("div");
+            dayElement.classList.add("day-cell");
+
+            if (dayDate.toDateString() === new Date().toDateString()) {
+                dayElement.classList.add("current-day");
+            }
+
+            dayElement.innerHTML = `<strong>${day}</strong>`;
+            daysContainer.appendChild(dayElement);
+
+            // Charger les données pour ce jour
+            loadDayData(year, month, day, dayElement);
+        }
+    }
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        updateCalendar(currentDate);
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        updateCalendar(currentDate);
+    });
+
+    // Initialisation
+    updateCalendar(currentDate);
+</script>
+
+</body>
+</html>

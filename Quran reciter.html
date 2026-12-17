@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Al-Quran Al-Karim - Récitations de haute qualité</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --emerald: #0f5b3a;
+            --emerald-dark: #0a3f28;
+            --emerald-light: #e9f5ef;
+            --gold: #c9a03d;
+            --gold-light: #f8f2e3;
+            --slate: #1e2a3e;
+            --slate-light: #f1f5f9;
+            --white: #ffffff;
+            --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.08);
+            --transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(145deg, #fafcfb 0%, #f0f5f2 100%);
+            color: var(--slate);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header avec motif subtil */
+        header {
+            background: linear-gradient(112deg, var(--emerald) 0%, #1b6b46 100%);
+            padding: 2.2rem 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: "۞";
+            position: absolute;
+            font-size: 12rem;
+            opacity: 0.05;
+            bottom: -30px;
+            right: -20px;
+            font-family: 'Amiri', serif;
+            pointer-events: none;
+        }
+
+        header h1 {
+            font-family: 'Amiri', serif;
+            font-size: 2.3rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: white;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        header p {
+            font-size: 0.9rem;
+            opacity: 0.88;
+            margin-top: 0.4rem;
+            font-weight: 400;
+            color: #e0f0e8;
+        }
+
+        /* Panneau de contrôle */
+        .controls-wrapper {
+            max-width: 1100px;
+            margin: -1.8rem auto 1.2rem;
+            padding: 0 1.2rem;
+            position: relative;
+            z-index: 12;
+        }
+
+        .controls-card {
+            background: var(--white);
+            backdrop-filter: blur(2px);
+            border-radius: 1.5rem;
+            padding: 0.8rem 1.2rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(201, 160, 61, 0.2);
+        }
+
+        .search-group {
+            flex: 2;
+            min-width: 200px;
+        }
+
+        .search-group input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 2rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            background: #fefefe;
+            transition: var(--transition);
+            padding-left: 2.5rem;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 1rem center;
+            background-size: 1.2rem;
+        }
+
+        .search-group input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(201, 160, 61, 0.2);
+        }
+
+        .reciter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            background: var(--slate-light);
+            padding: 0.3rem 1rem 0.3rem 1.2rem;
+            border-radius: 3rem;
+        }
+
+        .reciter-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--emerald);
+            letter-spacing: 0.3px;
+        }
+
+        .reciter-select {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 2rem;
+            padding: 0.6rem 2rem 0.6rem 1rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: var(--slate);
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f5b3a' stroke-width='2'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat;
+            background-position: right 0.8rem center;
+        }
+
+        /* Grille des sourates */
+        .container {
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 0.8rem 1.5rem 6rem;
+            flex: 1;
+        }
+
+        .surah-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .surah-card {
+            background: var(--white);
+            border-radius: 1.2rem;
+            padding: 0.9rem 1rem 0.9rem 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid rgba(15, 91, 58, 0.1);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .surah-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--gold);
+            box-shadow: 0 12px 20px -12px rgba(0, 0, 0, 0.15);
+            background: #fffef9;
+        }
+
+        .surah-card.active {
+            border-left: 6px solid var(--gold);
+            background: linear-gradient(98deg, #fffdf7, white);
+            box-shadow: 0 8px 18px rgba(201, 160, 61, 0.12);
+        }
+
+        .surah-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .surah-number {
+            width: 38px;
+            height: 38px;
+            background: var(--emerald-light);
+            color: var(--emerald);
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            font-family: 'Inter', monospace;
+            transition: var(--transition);
+        }
+
+        .surah-card.active .surah-number {
+            background: var(--gold);
+            color: white;
+        }
+
+        .surah-names {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .surah-name-en {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #1f2e3a;
+        }
+
+        .surah-name-ar {
+            font-family: 'Amiri', serif;
+            font-size: 1.1rem;
+            color: var(--emerald);
+            direction: rtl;
+            font-weight: 500;
+        }
+
+        .play-btn {
+            width: 36px;
+            height: 36px;
+            background: #f1f5f9;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2c6e49;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            backdrop-filter: blur(2px);
+        }
+
+        .surah-card:hover .play-btn {
+            background: var(--emerald);
+            color: white;
+            transform: scale(1.02);
+        }
+
+        /* Barre de lecture fixe */
+        .player-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #e2e8f0;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.05);
+            z-index: 1000;
+        }
+
+        audio {
+            width: 100%;
+            max-width: 780px;
+            border-radius: 60px;
+            outline: none;
+        }
+
+        audio::-webkit-media-controls-panel {
+            background-color: #f8fafc;
+        }
+
+        /* badge info */
+        .stats-badge {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 1rem;
+            color: #5b6e8c;
+            opacity: 0.7;
+        }
+
+        /* responsive */
+        @media (max-width: 640px) {
+            .controls-card {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 1rem;
+            }
+            .reciter-group {
+                justify-content: space-between;
+                background: transparent;
+                padding: 0;
+            }
+            .reciter-select {
+                flex: 1;
+            }
+            .surah-grid {
+                grid-template-columns: 1fr;
+            }
+            header h1 {
+                font-size: 1.8rem;
+            }
+            .container {
+                padding: 0.5rem 1rem 5rem;
+            }
+        }
+
+        /* Animation de chargement subtile */
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .surah-card {
+            animation: fadeSlide 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>القرآن الكريم</h1>
+    <p>Récitations authentiques & haute fidélité | Sélection de Qari' célèbres</p>
+</header>
+
+<div class="controls-wrapper">
+    <div class="controls-card">
+        <div class="search-group">
+            <input type="text" id="searchInput" placeholder="Rechercher une sourate (nom, numéro, ou arabe) ..." autocomplete="off">
+        </div>
+        <div class="reciter-group">
+            <label>🎙️ Qari' :</label>
+            <select id="reciter" class="reciter-select">
+                <option value="basit_mojawwad">🎧 Abdul Basit (Mojawwad)</option>
+                <option value="minshawi_mojawwad">🌟 Minshawi (Mojawwad)</option>
+                <option value="basit_murattal">📖 Abdul Basit (Murattal)</option>
+                <option value="maher">✨ Maher Al-Muaiqly</option>
+                <option value="sudais">🕋 Al-Sudais</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="surah-grid" id="surahGrid"></div>
+    <div class="stats-badge" id="resultStats">114 sourates · sélectionnez une récitation</div>
+</div>
+
+<div class="player-bar">
+    <audio id="audioPlayer" controls preload="metadata">
+        <source src="" type="audio/mpeg">
+        Votre navigateur ne supporte pas la lecture audio.
+    </audio>
+</div>
+
+<script>
+    // ======================== LISTE COMPLÈTE DES SOURATES (114) ========================
+    const surahs = [
+        { id: 1, en: "Al-Fatiha", ar: "الفاتحة" }, { id: 2, en: "Al-Baqarah", ar: "البقرة" },
+        { id: 3, en: "Ali 'Imran", ar: "آل عمران" }, { id: 4, en: "An-Nisa", ar: "النساء" },
+        { id: 5, en: "Al-Ma'idah", ar: "المائدة" }, { id: 6, en: "Al-An'am", ar: "الأنعام" },
+        { id: 7, en: "Al-A'raf", ar: "الأعراف" }, { id: 8, en: "Al-Anfal", ar: "الأنفال" },
+        { id: 9, en: "At-Tawbah", ar: "التوبة" }, { id: 10, en: "Yunus", ar: "يونس" },
+        { id: 11, en: "Hud", ar: "هود" }, { id: 12, en: "Yusuf", ar: "يوسف" },
+        { id: 13, en: "Ar-Ra'd", ar: "الرعد" }, { id: 14, en: "Ibrahim", ar: "إبراهيم" },
+        { id: 15, en: "Al-Hijr", ar: "الحجر" }, { id: 16, en: "An-Nahl", ar: "النحل" },
+        { id: 17, en: "Al-Isra", ar: "الإسراء" }, { id: 18, en: "Al-Kahf", ar: "الكهف" },
+        { id: 19, en: "Maryam", ar: "مريم" }, { id: 20, en: "Taha", ar: "طه" },
+        { id: 21, en: "Al-Anbya", ar: "الأنبياء" }, { id: 22, en: "Al-Hajj", ar: "الحج" },
+        { id: 23, en: "Al-Mu'minun", ar: "المؤمنون" }, { id: 24, en: "An-Nur", ar: "النور" },
+        { id: 25, en: "Al-Furqan", ar: "الفرقان" }, { id: 26, en: "Ash-Shu'ara", ar: "الشعراء" },
+        { id: 27, en: "An-Naml", ar: "النمل" }, { id: 28, en: "Al-Qasas", ar: "القصص" },
+        { id: 29, en: "Al-Ankabut", ar: "العنكبوت" }, { id: 30, en: "Ar-Rum", ar: "الروم" },
+        { id: 31, en: "Luqman", ar: "لقمان" }, { id: 32, en: "As-Sajdah", ar: "السجدة" },
+        { id: 33, en: "Al-Ahzab", ar: "الأحزاب" }, { id: 34, en: "Saba", ar: "سبأ" },
+        { id: 35, en: "Fatir", ar: "فاطر" }, { id: 36, en: "Ya-Sin", ar: "يس" },
+        { id: 37, en: "As-Saffat", ar: "الصافات" }, { id: 38, en: "Sad", ar: "ص" },
+        { id: 39, en: "Az-Zumar", ar: "الزمر" }, { id: 40, en: "Ghafir", ar: "غافر" },
+        { id: 41, en: "Fussilat", ar: "فصلت" }, { id: 42, en: "Ash-Shuraa", ar: "الشورى" },
+        { id: 43, en: "Az-Zukhruf", ar: "الزخرف" }, { id: 44, en: "Ad-Dukhan", ar: "الدخان" },
+        { id: 45, en: "Al-Jathiyah", ar: "الجاثية" }, { id: 46, en: "Al-Ahqaf", ar: "الأحقاف" },
+        { id: 47, en: "Muhammad", ar: "محمد" }, { id: 48, en: "Al-Fath", ar: "الفتح" },
+        { id: 49, en: "Al-Hujurat", ar: "الحجرات" }, { id: 50, en: "Qaf", ar: "ق" },
+        { id: 51, en: "Adh-Dhariyat", ar: "الذاريات" }, { id: 52, en: "At-Tur", ar: "الطور" },
+        { id: 53, en: "An-Najm", ar: "النجم" }, { id: 54, en: "Al-Qamar", ar: "القمر" },
+        { id: 55, en: "Ar-Rahman", ar: "الرحمن" }, { id: 56, en: "Al-Waqi'ah", ar: "الواقعة" },
+        { id: 57, en: "Al-Hadid", ar: "الحديد" }, { id: 58, en: "Al-Mujadila", ar: "المجادلة" },
+        { id: 59, en: "Al-Hashr", ar: "الحشر" }, { id: 60, en: "Al-Mumtahanah", ar: "الممتحنة" },
+        { id: 61, en: "As-Saff", ar: "الصف" }, { id: 62, en: "Al-Jumu'ah", ar: "الجمعة" },
+        { id: 63, en: "Al-Munafiqun", ar: "المنافقون" }, { id: 64, en: "At-Taghabun", ar: "التغابن" },
+        { id: 65, en: "At-Talaq", ar: "الطلاق" }, { id: 66, en: "At-Tahrim", ar: "التحريم" },
+        { id: 67, en: "Al-Mulk", ar: "الملك" }, { id: 68, en: "Al-Qalam", ar: "القلم" },
+        { id: 69, en: "Al-Haqqah", ar: "الحاقة" }, { id: 70, en: "Al-Ma'arij", ar: "المعارج" },
+        { id: 71, en: "Nuh", ar: "نوح" }, { id: 72, en: "Al-Jinn", ar: "الجن" },
+        { id: 73, en: "Al-Muzzammil", ar: "المزمل" }, { id: 74, en: "Al-Muddaththir", ar: "المدثر" },
+        { id: 75, en: "Al-Qiyamah", ar: "القيامة" }, { id: 76, en: "Al-Insan", ar: "الإنسان" },
+        { id: 77, en: "Al-Mursalat", ar: "المرسلات" }, { id: 78, en: "An-Naba", ar: "النبأ" },
+        { id: 79, en: "An-Nazi'at", ar: "النازعات" }, { id: 80, en: "Abasa", ar: "عبس" },
+        { id: 81, en: "At-Takwir", ar: "التكوير" }, { id: 82, en: "Al-Infitar", ar: "الإنفطار" },
+        { id: 83, en: "Al-Mutaffifin", ar: "المطففين" }, { id: 84, en: "Al-Inshiqaq", ar: "الإنشقاق" },
+        { id: 85, en: "Al-Buruj", ar: "البروج" }, { id: 86, en: "At-Tariq", ar: "الطارق" },
+        { id: 87, en: "Al-A'la", ar: "الأعلى" }, { id: 88, en: "Al-Ghashiyah", ar: "الغاشية" },
+        { id: 89, en: "Al-Fajr", ar: "الفجر" }, { id: 90, en: "Al-Balad", ar: "البلد" },
+        { id: 91, en: "Ash-Shams", ar: "الشمس" }, { id: 92, en: "Al-Layl", ar: "الليل" },
+        { id: 93, en: "Ad-Duha", ar: "الضحى" }, { id: 94, en: "Ash-Sharh", ar: "الشرح" },
+        { id: 95, en: "At-Tin", ar: "التين" }, { id: 96, en: "Al-Alaq", ar: "العلق" },
+        { id: 97, en: "Al-Qadr", ar: "القدر" }, { id: 98, en: "Al-Bayyinah", ar: "البينة" },
+        { id: 99, en: "Az-Zalzalah", ar: "الزلزلة" }, { id: 100, en: "Al-Adiyat", ar: "العاديات" },
+        { id: 101, en: "Al-Qari'ah", ar: "القارعة" }, { id: 102, en: "At-Takathur", ar: "التكاثر" },
+        { id: 103, en: "Al-Asr", ar: "العصر" }, { id: 104, en: "Al-Humazah", ar: "الهمزة" },
+        { id: 105, en: "Al-Fil", ar: "الفيل" }, { id: 106, en: "Quraysh", ar: "قريش" },
+        { id: 107, en: "Al-Ma'un", ar: "الماعون" }, { id: 108, en: "Al-Kawthar", ar: "الكوثر" },
+        { id: 109, en: "Al-Kafirun", ar: "الكافرون" }, { id: 110, en: "An-Nasr", ar: "النصر" },
+        { id: 111, en: "Al-Masad", ar: "المسد" }, { id: 112, en: "Al-Ikhlas", ar: "الإخلاص" },
+        { id: 113, en: "Al-Falaq", ar: "الفلق" }, { id: 114, en: "An-Nas", ar: "الناس" }
+    ];
+
+    // Configuration des serveurs MP3 (structure robuste selon les sources fiables)
+    const reciterConfig = {
+        'basit_mojawwad': { server: 'server7', folder: 'basit', sub: 'Almusshaf-Al-Mojawwad' },
+        'minshawi_mojawwad': { server: 'server10', folder: 'minsh', sub: 'Almusshaf-Al-Mojawwad' },
+        'basit_murattal': { server: 'server7', folder: 'basit', sub: '' },
+        'maher': { server: 'server12', folder: 'maher', sub: '' },
+        'sudais': { server: 'server13', folder: 'sds', sub: '' }
+    };
+
+    // Fonction pour générer l'URL audio selon le récitateur et ID sourate
+    function getAudioUrl(surahId, reciterKey) {
+        const paddedId = String(surahId).padStart(3, '0');
+        const config = reciterConfig[reciterKey] || reciterConfig['basit_mojawwad'];
+        let baseUrl = `https://${config.server}.mp3quran.net/${config.folder}/`;
+        if (config.sub && config.sub !== '') {
+            baseUrl += `${config.sub}/`;
+        }
+        return `${baseUrl}${paddedId}.mp3`;
+    }
+
+    // DOM elements
+    const surahGrid = document.getElementById('surahGrid');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const reciterSelect = document.getElementById('reciter');
+    const searchInput = document.getElementById('searchInput');
+    const resultStats = document.getElementById('resultStats');
+    
+    let currentActiveSurahId = null;       // id de la sourate en cours de lecture
+    let currentCardElement = null;
+
+    // Fonction de rendu avec filtre intelligent
+    function renderSurahs(filterText = '') {
+        surahGrid.innerHTML = '';
+        const lowerFilter = filterText.trim().toLowerCase();
+        let filtered = surahs;
+        
+        if (lowerFilter !== '') {
+            filtered = surahs.filter(surah => {
+                // match par nom anglais, arabe, ou numéro
+                return surah.en.toLowerCase().includes(lowerFilter) ||
+                       surah.ar.includes(lowerFilter) ||
+                       surah.id.toString() === lowerFilter ||
+                       (lowerFilter.match(/^\d+$/) && surah.id === parseInt(lowerFilter));
+            });
+        }
+
+        if (filtered.length === 0) {
+            surahGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem; background:#f9f7f3; border-radius:2rem;">Aucune sourate trouvée pour "${filterText}"</div>`;
+            resultStats.innerText = `0 résultat · ${surahs.length} sourates disponibles`;
+            return;
+        }
+
+        filtered.forEach(surah => {
+            const card = document.createElement('div');
+            card.className = 'surah-card';
+            if (currentActiveSurahId === surah.id) card.classList.add('active');
+            
+            card.onclick = (e) => {
+                e.stopPropagation();
+                playSurah(surah.id, card);
+            };
+            
+            card.innerHTML = `
+                <div class="surah-info">
+                    <div class="surah-number">${surah.id}</div>
+                    <div class="surah-names">
+                        <span class="surah-name-en">${surah.en}</span>
+                        <span class="surah-name-ar">${surah.ar}</span>
+                    </div>
+                </div>
+                <div class="play-btn" aria-label="Écouter">▶</div>
+            `;
+            surahGrid.appendChild(card);
+        });
+        
+        resultStats.innerText = `${filtered.length} sourate(s) affichée(s) · ${surahs.length} au total`;
+    }
+
+    // Fonction lecture principale
+    function playSurah(id, cardElementRef) {
+        const selectedReciter = reciterSelect.value;
+        const audioUrl = getAudioUrl(id, selectedReciter);
+        
+        // Mise à jour visuelle active
+        if (currentCardElement) {
+            currentCardElement.classList.remove('active');
+        }
+        if (cardElementRef) {
+            cardElementRef.classList.add('active');
+            currentCardElement = cardElementRef;
+            currentActiveSurahId = id;
+        } else {
+            // cas rare: si appel sans référence, on cherche la carte active dans le DOM
+            const cards = document.querySelectorAll('.surah-card');
+            for (let card of cards) {
+                const numDiv = card.querySelector('.surah-number');
+                if (numDiv && parseInt(numDiv.innerText) === id) {
+                    card.classList.add('active');
+                    currentCardElement = card;
+                    currentActiveSurahId = id;
+                    break;
+                }
+            }
+        }
+        
+        // Charger et jouer
+        if (audioPlayer.src !== audioUrl) {
+            audioPlayer.src = audioUrl;
+            audioPlayer.load();
+        }
+        
+        // Lecture automatique avec gestion des erreurs (autoplay policies)
+        const playPromise = audioPlayer.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(error => {
+                console.log("Lecture automatique bloquée par navigateur : ", error);
+                // affichage subtil mais l'utilisateur peut cliquer sur play manuellement
+            });
+        }
+    }
+    
+    // Changer de récitateur : rejouer la sourate active si présente
+    function handleReciterChange() {
+        if (currentActiveSurahId !== null) {
+            // retrouver la carte actuelle
+            let activeCard = null;
+            const allCards = document.querySelectorAll('.surah-card');
+            for (let card of allCards) {
+                const numberSpan = card.querySelector('.surah-number');
+                if (numberSpan && parseInt(numberSpan.innerText) === currentActiveSurahId) {
+                    activeCard = card;
+                    break;
+                }
+            }
+            if (activeCard) {
+                playSurah(currentActiveSurahId, activeCard);
+            } else {
+                // si le filtre cache la sourate active, on rejoue quand même sans highlight immédiat mais on garde l'id
+                const newUrl = getAudioUrl(currentActiveSurahId, reciterSelect.value);
+                audioPlayer.src = newUrl;
+                audioPlayer.load();
+                audioPlayer.play().catch(e => null);
+            }
+        }
+    }
+
+    // Debounce simple pour la recherche
+    let searchTimeout;
+    function onSearchInput(e) {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            renderSurahs(e.target.value);
+        }, 180);
+    }
+    
+    // Initialisation et events
+    function init() {
+        renderSurahs('');
+        reciterSelect.addEventListener('change', handleReciterChange);
+        searchInput.addEventListener('input', onSearchInput);
+        
+        // Optionnel: gérer la fin de lecture pour un comportement continu (mais garder l'état)
+        audioPlayer.addEventListener('ended', () => {
+            // Rien d'automatique, mais on garde la sourate active
+        });
+        
+        // Afficher un petit message si erreur de chargement audio
+        audioPlayer.addEventListener('error', () => {
+            console.warn("Erreur de chargement audio, vérifiez votre connexion ou l'URL");
+        });
+    }
+    
+    init();
+</script>
+</body>
+</html>

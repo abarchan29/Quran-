@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M3U ↔ JSON Converter</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-top: 0;
+            text-align: center;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .converter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+        }
+        
+        .converter-panel {
+            display: none;
+        }
+        
+        .converter-panel.active {
+            display: block;
+        }
+        
+        .dual-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .input-section, .output-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 400px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            resize: vertical;
+            background: white;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+        
+        button.secondary {
+            background: #48bb78;
+        }
+        
+        button.secondary:hover {
+            background: #38a169;
+        }
+        
+        button.danger {
+            background: #f56565;
+        }
+        
+        button.danger:hover {
+            background: #e53e3e;
+        }
+        
+        .button-group {
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .stats {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+        }
+        
+        .message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .message.success {
+            background: #48bb78;
+        }
+        
+        .message.error {
+            background: #f56565;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            display: inline-block;
+        }
+        
+        .file-label:hover {
+            background: #5a67d8;
+        }
+        
+        @media (max-width: 768px) {
+            .dual-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+        }
+        
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 M3U ↔ JSON Converter</h1>
+        <div class="subtitle">Convert between M3U playlist format and JSON</div>
+        
+        <div class="converter-tabs">
+            <button class="tab active" onclick="switchTab('m3u-to-json')">M3U → JSON</button>
+            <button class="tab" onclick="switchTab('json-to-m3u')">JSON → M3U</button>
+        </div>
+        
+        <!-- M3U to JSON Panel -->
+        <div id="m3u-to-json" class="converter-panel active">
+            <div class="dual-layout">
+                <div class="input-section">
+                    <div class="section-title">
+                        <span>📺 M3U Input</span>
+                        <div>
+                            <input type="file" id="m3uFileInput" class="file-input" accept=".m3u,.m3u8,.txt">
+                            <label for="m3uFileInput" class="file-label">📁 Upload M3U</label>
+                            <button class="file-label" style="background: #f56565; margin-left: 5px;" onclick="clearM3UInput()">🗑 Clear</button>
+                        </div>
+                    </div>
+                    <textarea id="m3uInput" placeholder='#EXTM3U
+#EXTINF:-1 tvg-id="BBC" tvg-logo="https://example.com/bbc.png" group-title="News",BBC News
+http://example.com/bbc.m3u8
+#EXTINF:-1,Discovery Channel
+http://example.com/discovery.m3u8'></textarea>
+                </div>
+                
+                <div class="output-section">
+                    <div class="section-title">
+                        <span>📄 JSON Output</span>
+                        <button class="file-label" onclick="copyToClipboard('jsonOutput')">📋 Copy</button>
+                    </div>
+                    <textarea id="jsonOutput" readonly placeholder="JSON output will appear here..."></textarea>
+                </div>
+            </div>
+            <div class="button-group">
+                <button onclick="convertM3UtoJSON()">🔄 Convert M3U to JSON</button>
+                <button class="secondary" onclick="downloadJSON()">💾 Download JSON</button>
+            </div>
+            <div id="m3uStats" class="stats" style="display: none;"></div>
+        </div>
+        
+        <!-- JSON to M3U Panel -->
+        <div id="json-to-m3u" class="converter-panel">
+            <div class="dual-layout">
+                <div class="input-section">
+                    <div class="section-title">
+                        <span>📄 JSON Input</span>
+                        <div>
+                            <input type="file" id="jsonFileInput" class="file-input" accept=".json">
+                            <label for="jsonFileInput" class="file-label">📁 Upload JSON</label>
+                            <button class="file-label" style="background: #f56565; margin-left: 5px;" onclick="clearJSONInput()">🗑 Clear</button>
+                        </div>
+                    </div>
+                    <textarea id="jsonInput" placeholder='[
+    {
+        "name": "BBC News",
+        "url": "http://example.com/bbc.m3u8",
+        "group": "News",
+        "logo": "https://example.com/bbc.png",
+        "id": "BBC"
+    },
+    {
+        "name": "Discovery Channel",
+        "url": "http://example.com/discovery.m3u8",
+        "group": "Entertainment"
+    }
+]'></textarea>
+                </div>
+                
+                <div class="output-section">
+                    <div class="section-title">
+                        <span>📺 M3U Output</span>
+                        <button class="file-label" onclick="copyToClipboard('m3uOutput')">📋 Copy</button>
+                    </div>
+                    <textarea id="m3uOutput" readonly placeholder="M3U output will appear here..."></textarea>
+                </div>
+            </div>
+            <div class="button-group">
+                <button onclick="convertJSONtoM3U()">🔄 Convert JSON to M3U</button>
+                <button class="secondary" onclick="downloadM3U()">💾 Download M3U</button>
+                <button onclick="loadExampleJSON()">📝 Load Example</button>
+            </div>
+            <div id="jsonStats" class="stats" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentJSONData = null;
+        let currentM3UData = null;
+        
+        // Switch between tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.converter-panel').forEach(panel => {
+                panel.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+        
+        // M3U to JSON Conversion
+        function convertM3UtoJSON() {
+            const m3uContent = document.getElementById('m3uInput').value;
+            if (!m3uContent.trim()) {
+                showMessage('Please enter M3U content', 'error');
+                return;
+            }
+            
+            try {
+                const channels = parseM3U(m3uContent);
+                currentJSONData = channels;
+                const jsonOutput = JSON.stringify(channels, null, 2);
+                document.getElementById('jsonOutput').value = jsonOutput;
+                
+                const stats = document.getElementById('m3uStats');
+                stats.style.display = 'block';
+                stats.innerHTML = `✅ Successfully converted ${channels.length} channels to JSON`;
+                stats.style.background = '#d4edda';
+                stats.style.color = '#155724';
+                showMessage(`Converted ${channels.length} channels to JSON`, 'success');
+            } catch (error) {
+                showMessage('Error parsing M3U: ' + error.message, 'error');
+                document.getElementById('m3uStats').style.display = 'block';
+                document.getElementById('m3uStats').innerHTML = `❌ Error: ${error.message}`;
+                document.getElementById('m3uStats').style.background = '#f8d7da';
+                document.getElementById('m3uStats').style.color = '#721c24';
+            }
+        }
+        
+        // Parse M3U content to JSON
+        function parseM3U(content) {
+            const lines = content.split('\n');
+            const channels = [];
+            let currentChannel = null;
+            
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (line === '') continue;
+                
+                if (line.startsWith('#EXTINF')) {
+                    // Parse EXTINF line
+                    const match = line.match(/#EXTINF:-?\d+(?:\.\d+)?(?:,(.*))?/);
+                    const name = match ? match[1] || 'Unknown' : 'Unknown';
+                    
+                    // Extract attributes
+                    const attrs = {};
+                    const tvgIdMatch = line.match(/tvg-id="([^"]*)"/);
+                    const tvgNameMatch = line.match(/tvg-name="([^"]*)"/);
+                    const tvgLogoMatch = line.match(/tvg-logo="([^"]*)"/);
+                    const groupMatch = line.match(/group-title="([^"]*)"/);
+                    
+                    if (tvgIdMatch) attrs.id = tvgIdMatch[1];
+                    if (tvgNameMatch) attrs.name = tvgNameMatch[1];
+                    if (tvgLogoMatch) attrs.logo = tvgLogoMatch[1];
+                    if (groupMatch) attrs.group = groupMatch[1];
+                    
+                    currentChannel = {
+                        name: name,
+                        ...attrs
+                    };
+                } 
+                else if (!line.startsWith('#') && currentChannel && line.length > 0) {
+                    // This is the URL line
+                    currentChannel.url = line;
+                    channels.push(currentChannel);
+                    currentChannel = null;
+                }
+            }
+            
+            if (channels.length === 0) {
+                throw new Error('No valid channels found in M3U file');
+            }
+            
+            return channels;
+        }
+        
+        // JSON to M3U Conversion
+        function convertJSONtoM3U() {
+            const jsonContent = document.getElementById('jsonInput').value;
+            if (!jsonContent.trim()) {
+                showMessage('Please enter JSON data', 'error');
+                return;
+            }
+            
+            try {
+                const data = JSON.parse(jsonContent);
+                if (!Array.isArray(data)) {
+                    throw new Error('JSON must be an array of channels');
+                }
+                
+                const m3u = jsonToM3U(data);
+                currentM3UData = m3u;
+                document.getElementById('m3uOutput').value = m3u;
+                
+                const stats = document.getElementById('jsonStats');
+                stats.style.display = 'block';
+                stats.innerHTML = `✅ Successfully converted ${data.length} channels to M3U`;
+                stats.style.background = '#d4edda';
+                stats.style.color = '#155724';
+                showMessage(`Converted ${data.length} channels to M3U`, 'success');
+            } catch (error) {
+                showMessage('Error parsing JSON: ' + error.message, 'error');
+                document.getElementById('jsonStats').style.display = 'block';
+                document.getElementById('jsonStats').innerHTML = `❌ Error: ${error.message}`;
+                document.getElementById('jsonStats').style.background = '#f8d7da';
+                document.getElementById('jsonStats').style.color = '#721c24';
+            }
+        }
+        
+        // Convert JSON array to M3U format
+        function jsonToM3U(channels) {
+            let m3uLines = ['#EXTM3U'];
+            
+            channels.forEach(channel => {
+                let extinf = '#EXTINF:-1';
+                
+                if (channel.id) extinf += ` tvg-id="${channel.id}"`;
+                if (channel.name && channel.id !== channel.name) extinf += ` tvg-name="${channel.name}"`;
+                if (channel.logo) extinf += ` tvg-logo="${channel.logo}"`;
+                if (channel.group) extinf += ` group-title="${channel.group}"`;
+                
+                const name = channel.name || channel.title || 'Channel';
+                extinf += `,${name}`;
+                
+                m3uLines.push(extinf);
+                m3uLines.push(channel.url);
+            });
+            
+            return m3uLines.join('\n');
+        }
+        
+        // Download functions
+        function downloadJSON() {
+            const jsonOutput = document.getElementById('jsonOutput').value;
+            if (!jsonOutput) {
+                showMessage('No JSON data to download', 'error');
+                return;
+            }
+            
+            downloadFile(jsonOutput, `playlist_${formatDate()}.json`, 'application/json');
+            showMessage('JSON file downloaded', 'success');
+        }
+        
+        function downloadM3U() {
+            const m3uOutput = document.getElementById('m3uOutput').value;
+            if (!m3uOutput) {
+                showMessage('No M3U data to download', 'error');
+                return;
+            }
+            
+            downloadFile(m3uOutput, `playlist_${formatDate()}.m3u`, 'application/vnd.apple.mpegurl');
+            showMessage('M3U file downloaded', 'success');
+        }
+        
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        function formatDate() {
+            const now = new Date();
+            return `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}_${now.getHours()}-${now.getMinutes()}-${now.getSeconds()}`;
+        }
+        
+        function copyToClipboard(elementId) {
+            const textarea = document.getElementById(elementId);
+            textarea.select();
+            document.execCommand('copy');
+            showMessage('Copied to clipboard!', 'success');
+        }
+        
+        function showMessage(msg, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = msg;
+            document.body.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 3000);
+        }
+        
+        function loadExampleJSON() {
+            const example = [
+                {
+                    "name": "BBC News",
+                    "url": "https://example.com/bbc.m3u8",
+                    "group": "News",
+                    "logo": "https://example.com/bbc.png",
+                    "id": "BBC"
+                },
+                {
+                    "name": "Discovery Channel",
+                    "url": "https://example.com/discovery.m3u8",
+                    "group": "Entertainment"
+                },
+                {
+                    "name": "National Geographic",
+                    "url": "https://example.com/natgeo.m3u8",
+                    "group": "Documentary",
+                    "logo": "https://example.com/natgeo.png"
+                }
+            ];
+            document.getElementById('jsonInput').value = JSON.stringify(example, null, 2);
+            showMessage('Example JSON loaded', 'success');
+        }
+        
+        function clearM3UInput() {
+            document.getElementById('m3uInput').value = '';
+            document.getElementById('jsonOutput').value = '';
+            document.getElementById('m3uStats').style.display = 'none';
+        }
+        
+        function clearJSONInput() {
+            document.getElementById('jsonInput').value = '';
+            document.getElementById('m3uOutput').value = '';
+            document.getElementById('jsonStats').style.display = 'none';
+        }
+        
+        // File upload handlers
+        document.getElementById('m3uFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('m3uInput').value = event.target.result;
+                showMessage(`Loaded ${file.name}`, 'success');
+            };
+            reader.readAsText(file);
+        });
+        
+        document.getElementById('jsonFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('jsonInput').value = event.target.result;
+                showMessage(`Loaded ${file.name}`, 'success');
+            };
+            reader.readAsText(file);
+        });
+        
+        // Add example M3U data
+        const exampleM3U = `#EXTM3U
+#EXTINF:-1 tvg-id="BBC" tvg-logo="https://example.com/bbc.png" group-title="News",BBC News
+http://example.com/bbc.m3u8
+#EXTINF:-1 tvg-id="Discovery" group-title="Entertainment",Discovery Channel
+http://example.com/discovery.m3u8
+#EXTINF:-1 tvg-logo="https://example.com/natgeo.png" group-title="Documentary",National Geographic
+http://example.com/natgeo.m3u8`;
+        
+        document.getElementById('m3uInput').placeholder = exampleM3U;
+    </script>
+</body>
+</html>

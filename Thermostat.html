@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domotique - Ma Maison</title>
+<style>
+  :root {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-hover: #334155;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent-orange: #f97316;
+    --accent-green: #22c55e;
+    --accent-blue: #38bdf8;
+    --accent-purple: #c084fc;
+    --accent-red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== BARRE DE NAVIGATION ===== */
+  .navbar {
+    background: var(--bg-card);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    padding-right: 1rem;
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  .nav-brand svg { color: var(--accent-orange); }
+  .nav-links {
+    display: flex;
+    gap: 0.25rem;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+  .nav-link.active { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-link svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-left: 1rem;
+    border-left: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+  }
+
+  /* ===== CONTENU PRINCIPAL ===== */
+  .main-content {
+    flex: 1;
+    padding: 2rem 1rem;
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-header { margin-bottom: 2rem; }
+  .page-title { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .page-subtitle { color: var(--text-secondary); font-size: 0.95rem; }
+
+  /* ===== CARTES ===== */
+  .card {
+    background: var(--bg-card);
+    border-radius: 24px;
+    padding: 1.5rem;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+    margin-bottom: 1.5rem;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ===== THERMOSTAT ===== */
+  .thermostat-wrapper { display: flex; flex-direction: column; align-items: center; }
+  .btn-power {
+    background: var(--bg-hover);
+    border: none;
+    color: var(--accent-red);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-power.active { background: rgba(34,197,94,0.15); color: var(--accent-green); box-shadow: 0 0 12px rgba(34,197,94,0.3); }
+  svg#thermostat { width: 100%; max-width: 320px; height: auto; user-select: none; touch-action: none; display: block; }
+  .track-bg { fill: none; stroke: var(--bg-hover); stroke-width: 16; stroke-linecap: round; }
+  .track-active { fill: none; stroke: url(#heatGradient); stroke-width: 16; stroke-linecap: round; transition: opacity 0.3s; }
+  .knob { fill: #fff; stroke: var(--accent-orange); stroke-width: 4; cursor: grab; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
+  .knob:active { cursor: grabbing; }
+  .temp-target { font-size: 48px; font-weight: 700; fill: var(--text-primary); text-anchor: middle; }
+  .temp-label { font-size: 12px; font-weight: 600; fill: var(--text-secondary); text-anchor: middle; text-transform: uppercase; letter-spacing: 1px; }
+  .temp-current { font-size: 14px; fill: #cbd5e1; text-anchor: middle; }
+
+  @keyframes pulseFlame {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.15); opacity: 0.8; }
+  }
+  .flame-active { transform-origin: 130px 56px; animation: pulseFlame 1.5s infinite ease-in-out; }
+
+  .step-controls { display: flex; justify-content: center; gap: 2rem; margin: 1rem 0; }
+  .btn-step {
+    background: var(--bg-hover);
+    border: 1px solid #475569;
+    color: var(--text-primary);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.5rem;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .btn-step:hover { background: #475569; }
+  .btn-step:active { background: var(--accent-orange); border-color: var(--accent-orange); transform: scale(0.95); }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: var(--bg-main);
+    padding: 6px;
+    border-radius: 14px;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .btn-mode {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 10px 4px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-mode svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-mode:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+  .btn-mode.active { background: var(--bg-hover); color: var(--text-primary); box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+  .btn-mode[data-mode="confort"].active { color: #fb923c; }
+  .btn-mode[data-mode="eco"].active { color: #4ade80; }
+  .btn-mode[data-mode="horsgel"].active { color: var(--accent-blue); }
+  .btn-mode[data-mode="auto"].active { color: var(--accent-purple); }
+  .is-off .track-active, .is-off .knob, .is-off .step-controls { opacity: 0.2; pointer-events: none; }
+
+  /* ===== MÉTÉO ===== */
+  .weather-hero { display: flex; align-items: center; gap: 2rem; padding: 2rem 0; }
+  .weather-icon-big {
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, #f59e0b, #f97316);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 24px -8px rgba(245,158,11,0.5);
+    flex-shrink: 0;
+  }
+  .weather-temp-big { font-size: 5rem; font-weight: 700; line-height: 1; }
+  .weather-desc-big { color: var(--text-secondary); font-size: 1.2rem; margin-top: 0.5rem; }
+  .weather-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .weather-stat { background: var(--bg-main); padding: 1.25rem; border-radius: 16px; text-align: center; }
+  .weather-stat .label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .weather-stat .value { font-size: 1.5rem; font-weight: 700; }
+
+  /* ===== LUMIÈRES ===== */
+  .lights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .light-card {
+    background: var(--bg-main);
+    border-radius: 16px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .light-card.on { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); }
+  .light-info { display: flex; align-items: center; gap: 1rem; }
+  .light-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+  .light-card.on .light-icon { background: rgba(249,115,22,0.2); color: var(--accent-orange); }
+  .light-name { font-weight: 600; font-size: 1rem; }
+  .light-status { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
+  .toggle {
+    width: 52px;
+    height: 28px;
+    background: var(--bg-card);
+    border-radius: 14px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.active { background: var(--accent-orange); }
+  .toggle.active::after { transform: translateX(24px); }
+
+  /* ===== SÉCURITÉ ===== */
+  .security-hero { text-align: center; padding: 2rem 0; }
+  .security-icon-big {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 1.5rem;
+    background: rgba(34,197,94,0.1);
+    color: var(--accent-green);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+  .security-status-text { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .security-sub { color: var(--text-secondary); margin-bottom: 2rem; }
+  .btn-security-big {
+    width: 100%;
+    max-width: 300px;
+    padding: 1rem 2rem;
+    border-radius: 14px;
+    border: none;
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    margin: 0 auto;
+    display: block;
+    transition: all 0.2s;
+  }
+  .btn-security-big.armed { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+
+  /* ===== ÉNERGIE ===== */
+  .energy-hero { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+  .energy-value-big { font-size: 3.5rem; font-weight: 700; color: var(--accent-blue); line-height: 1; }
+  .energy-unit-big { font-size: 1rem; color: var(--text-secondary); margin-top: 0.5rem; }
+  .energy-trend { color: var(--accent-green); font-size: 1rem; font-weight: 600; }
+  .progress-bar { height: 12px; background: var(--bg-main); border-radius: 6px; overflow: hidden; margin-bottom: 2rem; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple)); border-radius: 6px; width: 65%; transition: width 1s; }
+  .energy-breakdown { display: grid; gap: 0.5rem; }
+  .energy-row { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--bg-main); border-radius: 12px; }
+  .energy-row-label { display: flex; align-items: center; gap: 0.75rem; }
+  .energy-row-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-blue);
+  }
+  .energy-row-value { font-weight: 700; font-size: 1.1rem; }
+
+  /* ===== SCÉNARIOS ===== */
+  .scenes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
+  .scene-card {
+    background: var(--bg-main);
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 2rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .scene-card:hover { background: var(--bg-hover); color: var(--text-primary); transform: translateY(-2px); }
+  .scene-card.active { border-color: var(--accent-purple); background: rgba(192,132,252,0.1); color: var(--accent-purple); }
+  .scene-card svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .scene-card span { font-size: 1rem; font-weight: 600; }
+  .scene-card .scene-desc { font-size: 0.8rem; color: var(--text-secondary); text-align: center; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .nav-brand { display: none; }
+    .nav-status { display: none; }
+    .weather-hero { flex-direction: column; text-align: center; }
+    .weather-icon-big { width: 100px; height: 100px; }
+    .weather-temp-big { font-size: 4rem; }
+    .page-title { font-size: 1.5rem; }
+    .energy-value-big { font-size: 2.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== BARRE DE NAVIGATION ===== -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    <span>Ma Maison</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link active" data-page="thermostat">
+      <svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+      <span>Thermostat</span>
+    </button>
+    <button class="nav-link" data-page="meteo">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+      <span>Météo</span>
+    </button>
+    <button class="nav-link" data-page="lumieres">
+      <svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg>
+      <span>Lumières</span>
+    </button>
+    <button class="nav-link" data-page="securite">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Sécurité</span>
+    </button>
+    <button class="nav-link" data-page="energie">
+      <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>Énergie</span>
+    </button>
+    <button class="nav-link" data-page="scenarios">
+      <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Scénarios</span>
+    </button>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    <span>Connecté</span>
+  </div>
+</nav>
+
+<!-- ===== CONTENU PRINCIPAL ===== -->
+<main class="main-content">
+
+  <!-- PAGE 1 : THERMOSTAT -->
+  <div class="page active" id="page-thermostat">
+    <div class="page-header">
+      <h1 class="page-title">Chauffage</h1>
+      <p class="page-subtitle">Contrôle de la température de votre habitat</p>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Thermostat Principal</span>
+        <button class="btn-power active" id="btnPower" aria-label="Marche / Arrêt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+            <line x1="12" y1="2" x2="12" y2="12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="thermostat-wrapper" id="thermostatCard">
+        <svg id="thermostat" viewBox="0 0 260 245" role="slider" aria-label="Réglage de la température">
+          <defs>
+            <linearGradient id="heatGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="45%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#ef4444"/>
+            </linearGradient>
+          </defs>
+          <g id="ticks" stroke="#475569" stroke-width="2"></g>
+          <path id="bgArc" class="track-bg"/>
+          <path id="activeArc" class="track-active"/>
+          <g id="flameIcon" style="display: none;">
+            <path fill="#f97316" d="M130 50c-3 4-6 7.5-6 12a6 6 0 0 0 12 0c0-2.5-1.5-5-3-7 0 2-1 3-2 3s-2-1.5-1-8z"/>
+          </g>
+          <text id="statusText" x="130" y="88" class="temp-label">Mode Confort</text>
+          <text id="targetText" x="130" y="140" class="temp-target">20.5°</text>
+          <text id="currentText" x="130" y="172" class="temp-current">Ambiante : 19.2°C</text>
+          <circle id="knob" class="knob" cx="0" cy="0" r="13"/>
+        </svg>
+        <div class="step-controls">
+          <button class="btn-step" id="btnDown" aria-label="Diminuer">−</button>
+          <button class="btn-step" id="btnUp" aria-label="Augmenter">+</button>
+        </div>
+        <div class="mode-grid">
+          <button class="btn-mode" data-mode="auto">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+            <span>Auto</span>
+          </button>
+          <button class="btn-mode active" data-mode="confort">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
+            <span>Confort</span>
+          </button>
+          <button class="btn-mode" data-mode="eco">
+            <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>Éco</span>
+          </button>
+          <button class="btn-mode" data-mode="horsgel">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>
+            <span>Hors-gel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2 : MÉTÉO -->
+  <div class="page" id="page-meteo">
+    <div class="page-header">
+      <h1 class="page-title">Météo Locale</h1>
+      <p class="page-subtitle">Conditions actuelles et prévisions</p>
+    </div>
+    <div class="card">
+      <div class="weather-hero">
+        <div class="weather-icon-big">
+          <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+          </svg>
+        </div>
+        <div>
+          <div class="weather-temp-big">18°</div>
+          <div class="weather-desc-big">Partiellement nuageux</div>
+        </div>
+      </div>
+      <div class="weather-grid">
+        <div class="weather-stat"><div class="label">Humidité</div><div class="value">65%</div></div>
+        <div class="weather-stat"><div class="label">Vent</div><div class="value">12 km/h</div></div>
+        <div class="weather-stat"><div class="label">Pression</div><div class="value">1013 hPa</div></div>
+        <div class="weather-stat"><div class="label">UV</div><div class="value">3</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3 : LUMIÈRES -->
+  <div class="page" id="page-lumieres">
+    <div class="page-header">
+      <h1 class="page-title">Éclairage</h1>
+      <p class="page-subtitle">Gérez les lumières de chaque pièce</p>
+    </div>
+    <div class="lights-grid">
+      <div class="light-card on" data-room="salon">
+        <div class="light-info">
+          <div class="light-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+          <div><div class="light-name">Salon</div><div class="light-status">80% luminosité</div></div>
+        </div>
+        <div class="toggle active"></div>
+      </div>
+      <div class="light-card" data-room="cuisine">
+        <div class="light-info">
+          <div class="light-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+          <div><div class="light-name">Cuisine</div><div class="light-status">Éteint</div></div>
+        </div>
+        <div class="toggle"></div>
+      </div>
+      <div class="light-card on" data-room="chambre">
+        <div class="light-info">
+          <div class="light-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+          <div><div class="light-name">Chambre</div><div class="light-status">40% luminosité</div></div>
+        </div>
+        <div class="toggle active"></div>
+      </div>
+      <div class="light-card" data-room="entree">
+        <div class="light-info">
+          <div class="light-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+          <div><div class="light-name">Entrée</div><div class="light-status">Éteint</div></div>
+        </div>
+        <div class="toggle"></div>
+      </div>
+      <div class="light-card" data-room="sdb">
+        <div class="light-info">
+          <div class="light-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+          <div><div class="light-name">Salle de bain</div><div class="light-status">Éteint</div></div>
+        </div>
+        <div class="toggle"></div>
+      </div>
+      <div class="light-card" data-room="bureau">
+        <div class="light-info">
+          <div class="light-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+          <div><div class="light-name">Bureau</div><div class="light-status">Éteint</div></div>
+        </div>
+        <div class="toggle"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 4 : SÉCURITÉ -->
+  <div class="page" id="page-securite">
+    <div class="page-header">
+      <h1 class="page-title">Sécurité</h1>
+      <p class="page-subtitle">Surveillance et protection de votre domicile</p>
+    </div>
+    <div class="card">
+      <div class="security-hero">
+        <div class="security-icon-big" id="securityIcon">
+          <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <polyline points="9 12 11 14 15 10"/>
+          </svg>
+        </div>
+        <div class="security-status-text" id="securityText">Système Activé</div>
+        <div class="security-sub">Aucune anomalie détectée • Dernière vérif. il y a 2 min</div>
+        <button class="btn-security-big armed" id="btnSecurity">Désactiver l'alarme</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 5 : ÉNERGIE -->
+  <div class="page" id="page-energie">
+    <div class="page-header">
+      <h1 class="page-title">Consommation</h1>
+      <p class="page-subtitle">Suivi énergétique de votre foyer</p>
+    </div>
+    <div class="card">
+      <div class="energy-hero">
+        <div>
+          <div class="energy-value-big">2.4 kWh</div>
+          <div class="energy-unit-big">Consommation aujourd'hui</div>
+        </div>
+        <div class="energy-trend">↓ 12% vs hier</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill"></div></div>
+      <div class="energy-breakdown">
+        <div class="energy-row">
+          <div class="energy-row-label">
+            <div class="energy-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
+            <span>Chauffage</span>
+          </div>
+          <div class="energy-row-value">1.2 kWh</div>
+        </div>
+        <div class="energy-row">
+          <div class="energy-row-label">
+            <div class="energy-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 7a5 5 0 0 0-5 5c0 2.5 2 4 2 6h6c0-2 2-3.5 2-6a5 5 0 0 0-5-5z"/></svg></div>
+            <span>Éclairage</span>
+          </div>
+          <div class="energy-row-value">0.4 kWh</div>
+        </div>
+        <div class="energy-row">
+          <div class="energy-row-label">
+            <div class="energy-row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+            <span>Appareils</span>
+          </div>
+          <div class="energy-row-value">0.8 kWh</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 6 : SCÉNARIOS -->
+  <div class="page" id="page-scenarios">
+    <div class="page-header">
+      <h1 class="page-title">Scénarios</h1>
+      <p class="page-subtitle">Automatisez votre quotidien en un clic</p>
+    </div>
+    <div class="scenes-grid">
+      <div class="scene-card" data-scene="bonjour">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+        <span>Bonjour</span>
+        <div class="scene-desc">Ouvre volets, allume lumières</div>
+      </div>
+      <div class="scene-card" data-scene="cinema">
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        <span>Cinéma</span>
+        <div class="scene-desc">Lumières tamisées, TV allumée</div>
+      </div>
+      <div class="scene-card" data-scene="depart">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Départ</span>
+        <div class="scene-desc">Tout éteindre, alarme active</div>
+      </div>
+      <div class="scene-card active" data-scene="nuit">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span>Nuit</span>
+        <div class="scene-desc">Lumières chambres, mode nuit</div>
+      </div>
+      <div class="scene-card" data-scene="absence">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Absence</span>
+        <div class="scene-desc">Simulation de présence</div>
+      </div>
+      <div class="scene-card" data-scene="fete">
+        <svg viewBox="0 0 24 24"><path d="M5.8 11.3L2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="M22 2l-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="M22 13l-1.34-.45a2.9 2.9 0 0 0-3.12 1.96c-.32.86-1.2 1.35-2.08 1.08l-.36-.12c-.86-.29-1.78.1-2.12.94L12 18"/></svg>
+        <span>Fête</span>
+        <div class="scene-desc">Ambiance colorée, musique</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ===== ÉTAT GLOBAL (simule l'ESP32) =====
+  const state = {
+    targetTemp: 20.5,
+    currentTemp: 19.2,
+    isPowerOn: true,
+    currentMode: 'confort',
+    securityArmed: true,
+    lights: {
+      salon: { on: true, brightness: 80 },
+      cuisine: { on: false, brightness: 0 },
+      chambre: { on: true, brightness: 40 },
+      entree: { on: false, brightness: 0 },
+      sdb: { on: false, brightness: 0 },
+      bureau: { on: false, brightness: 0 }
+    }
+  };
+
+  const presetTemps = { auto: 20.0, confort: 20.5, eco: 17.5, horsgel: 7.0 };
+
+  // ===== NAVIGATION =====
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+      const page = link.dataset.page;
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      link.classList.add('active');
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + page).classList.add('active');
+    });
+  });
+
+  // ===== LOGIQUE THERMOSTAT =====
+  const svg = document.getElementById('thermostat');
+  const bgArc = document.getElementById('bgArc');
+  const activeArc = document.getElementById('activeArc');
+  const knob = document.getElementById('knob');
+  const targetText = document.getElementById('targetText');
+  const statusText = document.getElementById('statusText');
+  const currentText = document.getElementById('currentText');
+  const flameIcon = document.getElementById('flameIcon');
+  const ticksGroup = document.getElementById('ticks');
+  const btnPower = document.getElementById('btnPower');
+  const thermostatCard = document.getElementById('thermostatCard');
+  const modeButtons = document.querySelectorAll('.btn-mode');
+
+  const cx = 130, cy = 128, radius = 92;
+  const startAngle = 135, endAngle = 405;
+  const minTemp = 7.0, maxTemp = 28.0;
+  let isDragging = false;
+
+  function polarToCartesian(centerX, centerY, r, angleInDegrees) {
+    const rad = (angleInDegrees * Math.PI) / 180.0;
+    return { x: centerX + r * Math.cos(rad), y: centerY + r * Math.sin(rad) };
+  }
+
+  function describeArc(x, y, r, startAng, endAng) {
+    const start = polarToCartesian(x, y, r, startAng);
+    const end = polarToCartesian(x, y, r, endAng);
+    const largeArcFlag = endAng - startAng <= 180 ? "0" : "1";
+    return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
+  }
+
+  // Graduations
+  for (let i = 0; i <= 42; i++) {
+    const angle = startAngle + (i / 42) * (endAngle - startAngle);
+    const p1 = polarToCartesian(cx, cy, radius - 15, angle);
+    const p2 = polarToCartesian(cx, cy, radius - (i % 6 === 0 ? 22 : 18), angle);
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", p1.x); line.setAttribute("y1", p1.y);
+    line.setAttribute("x2", p2.x); line.setAttribute("y2", p2.y);
+    ticksGroup.appendChild(line);
+  }
+
+  function updateThermostatUI() {
+    state.targetTemp = Math.round(Math.min(maxTemp, Math.max(minTemp, state.targetTemp)) * 2) / 2;
+    const ratio = (state.targetTemp - minTemp) / (maxTemp - minTemp);
+    const currentAngle = startAngle + ratio * (endAngle - startAngle);
+
+    bgArc.setAttribute('d', describeArc(cx, cy, radius, startAngle, endAngle));
+    activeArc.setAttribute('d', describeArc(cx, cy, radius, startAngle, currentAngle));
+
+    const knobPos = polarToCartesian(cx, cy, radius, currentAngle);
+    knob.setAttribute('cx', knobPos.x);
+    knob.setAttribute('cy', knobPos.y);
+
+    modeButtons.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === state.currentMode && state.isPowerOn);
+    });
+
+    if (!state.isPowerOn) {
+      thermostatCard.classList.add('is-off');
+      btnPower.classList.remove('active');
+      targetText.textContent = 'OFF';
+      statusText.textContent = 'Système arrêté';
+      statusText.style.fill = '#64748b';
+      flameIcon.style.display = 'none';
+      return;
+    }
+
+    thermostatCard.classList.remove('is-off');
+    btnPower.classList.add('active');
+    targetText.textContent = state.targetTemp.toFixed(1) + '°';
+
+    const isHeating = state.targetTemp > state.currentTemp;
+    flameIcon.style.display = isHeating ? 'block' : 'none';
+    if (isHeating) flameIcon.classList.add('flame-active');
+    else flameIcon.classList.remove('flame-active');
+
+    const modeLabels = { auto: 'Auto (Prog.)', confort: 'Mode Confort', eco: 'Mode Éco', horsgel: 'Hors-gel', manuel: 'Manuel' };
+    statusText.textContent = isHeating ? 'Chauffe • ' + modeLabels[state.currentMode] : modeLabels[state.currentMode];
+    statusText.style.fill = isHeating ? '#fb923c' : '#94a3b8';
+    currentText.textContent = `Ambiante : ${state.currentTemp.toFixed(1)}°C`;
+  }
+
+  function handleMove(clientX, clientY) {
+    if (!state.isPowerOn) return;
+    const rect = svg.getBoundingClientRect();
+    const x = (clientX - rect.left) * (260 / rect.width) - cx;
+    const y = (clientY - rect.top) * (245 / rect.height) - cy;
+    let angle = Math.atan2(y, x) * (180 / Math.PI);
+    if (angle < 0) angle += 360;
+    if (angle < 45) angle += 360;
+    else if (angle < 135) angle = (angle < 90) ? 405 : 135;
+    angle = Math.max(startAngle, Math.min(endAngle, angle));
+    const ratio = (angle - startAngle) / (endAngle - startAngle);
+    state.targetTemp = minTemp + ratio * (maxTemp - minTemp);
+    state.currentMode = 'manuel';
+    updateThermostatUI();
+  }
+
+  knob.addEventListener('pointerdown', (e) => {
+    if (!state.isPowerOn) return;
+    isDragging = true;
+    knob.setPointerCapture(e.pointerId);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (isDragging) { e.preventDefault(); handleMove(e.clientX, e.clientY); }
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; });
+
+  document.getElementById('btnDown').addEventListener('click', () => {
+    if (!state.isPowerOn) return;
+    state.targetTemp -= 0.5;
+    state.currentMode = 'manuel';
+    updateThermostatUI();
+  });
+  document.getElementById('btnUp').addEventListener('click', () => {
+    if (!state.isPowerOn) return;
+    state.targetTemp += 0.5;
+    state.currentMode = 'manuel';
+    updateThermostatUI();
+  });
+  btnPower.addEventListener('click', () => {
+    state.isPowerOn = !state.isPowerOn;
+    updateThermostatUI();
+  });
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!state.isPowerOn) state.isPowerOn = true;
+      state.currentMode = btn.dataset.mode;
+      state.targetTemp = presetTemps[state.currentMode];
+      updateThermostatUI();
+    });
+  });
+
+  // Simulation température ambiante
+  setInterval(() => {
+    if (state.isPowerOn) {
+      const diff = state.targetTemp - state.currentTemp;
+      if (Math.abs(diff) > 0.1) state.currentTemp += diff > 0 ? 0.1 : -0.1;
+      else state.currentTemp += (Math.random() - 0.5) * 0.1;
+      updateThermostatUI();
+    }
+  }, 2000);
+
+  // ===== LUMIÈRES =====
+  document.querySelectorAll('.light-card').forEach(card => {
+    card.querySelector('.toggle').addEventListener('click', () => {
+      const room = card.dataset.room;
+      const toggle = card.querySelector('.toggle');
+      const status = card.querySelector('.light-status');
+      const isOn = toggle.classList.toggle('active');
+      card.classList.toggle('on', isOn);
+      state.lights[room].on = isOn;
+      if (isOn) {
+        state.lights[room].brightness = room === 'chambre' ? 40 : 80;
+        status.textContent = state.lights[room].brightness + '% luminosité';
+      } else {
+        state.lights[room].brightness = 0;
+        status.textContent = 'Éteint';
+      }
+    });
+  });
+
+  // ===== SÉCURITÉ =====
+  const btnSecurity = document.getElementById('btnSecurity');
+  const securityText = document.getElementById('securityText');
+  const securityIcon = document.getElementById('securityIcon');
+
+  btnSecurity.addEventListener('click', () => {
+    state.securityArmed = !state.securityArmed;
+    if (state.securityArmed) {
+      securityText.textContent = 'Système Activé';
+      btnSecurity.textContent = 'Désactiver l\'alarme';
+      btnSecurity.classList.add('armed');
+      securityIcon.style.background = 'rgba(34,197,94,0.1)';
+      securityIcon.style.color = '#22c55e';
+    } else {
+      securityText.textContent = 'Système Désactivé';
+      btnSecurity.textContent = 'Activer l\'alarme';
+      btnSecurity.classList.remove('armed');
+      securityIcon.style.background = 'rgba(239,68,68,0.1)';
+      securityIcon.style.color = '#ef4444';
+    }
+  });
+
+  // ===== SCÉNARIOS =====
+  document.querySelectorAll('.scene-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.scene-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      const scene = card.dataset.scene;
+      console.log('Scénario activé :', scene);
+    });
+  });
+
+  // ===== INITIALISATION =====
+  updateThermostatUI();
+</script>
+</body>
+</html>

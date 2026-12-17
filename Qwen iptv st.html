@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IPTV Studio - Plein Écran Vidéo</title>
+    
+    <!-- === PWA META TAGS === -->
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="IPTV Studio">
+    <meta name="description" content="Lecteur IPTV en plein écran avec playlists mondiales">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000;
+            color: #ffffff;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* --- PLAYER CONTAINER --- */
+        .player-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #000;
+            z-index: 1;
+        }
+
+        video {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            outline: none;
+            display: block;
+            background: #000;
+        }
+
+        /* === MASQUER LE BOUTON PLEIN ÉCRAN NATIF === */
+        video::-webkit-media-controls-fullscreen-button {
+            display: none !important;
+        }
+
+        video::part(fullscreen-button) {
+            display: none !important;
+        }
+
+        video::-webkit-media-controls-enclosure {
+            overflow: hidden;
+        }
+
+        /* === FIN MASQUAGE PLEIN ÉCRAN NATIF === */
+
+        /* --- SIDEBAR OVERLAY --- */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 400px;
+            background: rgba(15, 15, 15, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            z-index: 100;
+            transform: translateX(-100%);
+            opacity: 0;
+            box-shadow: 5px 0 40px rgba(0,0,0,0.7);
+            pointer-events: none;
+        }
+/* Style des groupes d'options */
+select optgroup {
+    background: #1a1a1a;
+    color: #e50914;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+select optgroup option {
+    background: #0d0d0d;
+    color: #ffffff;
+    padding: 8px 12px;
+}
+
+select option:hover {
+    background: rgba(229, 9, 20, 0.3);
+}
+        .sidebar.visible {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .controls {
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(30,30,30,0.95) 0%, rgba(30,30,30,0) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+            pointer-events: auto;
+        }
+
+        h3 { margin: 0 0 15px 0; font-size: 18px; color: #fff; }
+
+        .input-group { 
+            display: flex; 
+            gap: 5px; 
+            margin-bottom: 10px;
+        }
+
+        select {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:hover {
+            border-color: rgba(229, 9, 20, 0.5);
+        }
+
+        select option {
+            background: #1a1a1a;
+            color: white;
+            padding: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-size: 13px;
+        }
+
+        input[type="text"]::placeholder { color: rgba(255,255,255,0.4); }
+
+        /* Search Box */
+        .search-container {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 40px 10px 15px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: #e50914;
+            box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.2);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,255,255,0.5);
+            font-size: 16px;
+            pointer-events: none;
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 35px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: background 0.2s;
+            pointer-events: auto;
+        }
+
+        .clear-search.visible {
+            display: flex;
+        }
+
+        .clear-search:hover {
+            background: rgba(229, 9, 20, 0.8);
+        }
+
+        .search-results-info {
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 10px;
+            padding: 0 5px;
+        }
+
+        button.load-btn {
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #e50914 0%, #b20710 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+            pointer-events: auto;
+        }
+
+        button.load-btn:hover { 
+            transform: scale(1.05);
+        }
+
+        .channel-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+            list-style: none;
+            margin: 0;
+            pointer-events: auto;
+        }
+
+        .channel-item {
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            overflow: hidden;
+            color: rgba(255,255,255,0.8);
+            pointer-events: auto;
+        }
+
+        .channel-item:hover { 
+            background: rgba(255, 255, 255, 0.1); 
+            color: #fff;
+            padding-left: 25px;
+        }
+
+        .channel-item.active {
+            background: rgba(229, 9, 20, 0.4);
+            border-left: 4px solid #e50914;
+            color: #fff;
+        }
+
+        .channel-item.hidden {
+            display: none;
+        }
+
+        .channel-item .highlight {
+            background: rgba(229, 9, 20, 0.6);
+            color: #fff;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        .channel-logo {
+            width: 35px;
+            height: 35px;
+            object-fit: contain;
+            margin-right: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        /* --- BOUTON COMPACT (HAUT GAUCHE) --- */
+        .compact-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 150;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 18px;
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 15px rgba(0,0,0,0.5);
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        .compact-btn.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .compact-btn:hover {
+            background: rgba(229, 9, 20, 0.9);
+            border-color: #e50914;
+            transform: translateY(0) scale(1.1);
+            box-shadow: 0 4px 20px rgba(229, 9, 20, 0.5);
+        }
+
+        .compact-btn:active {
+            transform: translateY(0) scale(0.95);
+        }
+
+        .compact-btn.open {
+            background: rgba(229, 9, 20, 0.9);
+            border-color: #e50914;
+        }
+
+        .compact-btn::after {
+            content: 'Liste (M)';
+            position: absolute;
+            top: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .compact-btn:hover::after {
+            opacity: 1;
+        }
+
+        /* --- NAVIGATION --- */
+        .nav-controls {
+            position: absolute;
+            top: 50%;
+            width: 100%;
+            transform: translateY(-50%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            box-sizing: border-box;
+            pointer-events: none;
+            z-index: 80;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-controls.visible {
+            opacity: 1;
+        }
+
+        .nav-group {
+            pointer-events: auto;
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 22px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .nav-btn:hover {
+            background: rgba(229, 9, 20, 0.9);
+            border-color: #e50914;
+            transform: scale(1.15);
+            box-shadow: 0 0 25px rgba(229, 9, 20, 0.6);
+        }
+
+        /* --- INFO CHAÎNE --- */
+        .channel-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 12px 25px;
+            border-radius: 8px;
+            z-index: 80;
+            display: none;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .channel-info.visible {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- VOLUME INDICATOR (GESTE) --- */
+        .volume-indicator {
+            position: absolute;
+            top: 50%;
+            right: 40px;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 20px 25px;
+            border-radius: 12px;
+            z-index: 90;
+            display: none;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .volume-indicator.visible {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-50%) scale(0.9); }
+            to { opacity: 1; transform: translateY(-50%) scale(1); }
+        }
+
+        .volume-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .volume-bar {
+            width: 8px;
+            height: 80px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .volume-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, #e50914 0%, #b20710 100%);
+            border-radius: 4px;
+            transition: height 0.1s ease;
+        }
+
+        .volume-text {
+            margin-top: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        /* Zone de geste (côté droit) */
+        .gesture-zone {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 10%;
+            height: 100%;
+            z-index: 60;
+            cursor: ns-resize;
+        }
+
+        .gesture-zone.active {
+            background: rgba(229, 9, 20, 0.1);
+        }
+
+        .status-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            padding: 20px 40px;
+            border-radius: 12px;
+            display: none;
+            z-index: 70;
+        }
+
+        .playlist-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            z-index: 80;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .playlist-indicator.visible {
+            opacity: 1;
+        }
+
+        /* Scrollbar */
+        .channel-list::-webkit-scrollbar { width: 6px; }
+        .channel-list::-webkit-scrollbar-track { background: transparent; }
+        .channel-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+        .channel-list::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+        /* === BOUTON INSTALL PWA === */
+        #pwa-install-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 200;
+            background: linear-gradient(135deg, #e50914, #b20710);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            transition: transform 0.2s;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #pwa-install-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* === ZONE DE CLIC GAUCHE POUR SIDEBAR === */
+        .sidebar-click-zone {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 10%;
+            height: 100vh;
+            z-index: 99;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .sidebar-click-zone:hover {
+            background: rgba(229, 9, 20, 0.1);
+        }
+
+        .sidebar-click-zone::after {
+            content: '☰';
+            position: absolute;
+            top: 50%;
+            left: 15px;
+            color: rgba(255,255,255,0.3);
+            font-size: 28px;
+            transform: translateY(-50%);
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+
+        .sidebar-click-zone:hover::after {
+            color: rgba(229, 9, 20, 0.8);
+            left: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { width: 85%; max-width: 400px; }
+            .nav-controls { padding: 0 20px; }
+            .nav-btn { width: 50px; height: 50px; font-size: 18px; }
+            .compact-btn {
+                top: 15px;
+                left: 15px;
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+            .gesture-zone {
+                width: 20%;
+            }
+            #pwa-install-btn {
+                bottom: 80px;
+                right: 15px;
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+            .sidebar-click-zone {
+                width: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Zone de clic gauche pour ouvrir/fermer la sidebar -->
+    <div class="sidebar-click-zone" id="sidebar-click-zone" title="Cliquez pour afficher/masquer la liste"></div>
+
+    <!-- PLAYER CONTAINER -->
+    <div class="player-container" id="player-container">
+        
+        <!-- Zone de geste pour le volume (côté droit) -->
+        <div class="gesture-zone" id="gesture-zone"></div>
+        
+        <!-- Bouton Compact (HAUT GAUCHE) -->
+        <button class="compact-btn" id="compact-btn" onclick="toggleSidebar()" title="Liste des chaînes (M)">
+            <span id="compact-icon">☰</span>
+        </button>
+
+        <!-- Info Chaîne -->
+        <div class="channel-info" id="channel-info">
+            <span id="channel-name">Aucune chaîne</span>
+        </div>
+
+        <!-- Indicateur de Volume (Geste) -->
+        <div class="volume-indicator" id="volume-indicator">
+            <div class="volume-icon" id="volume-icon">🔊</div>
+            <div class="volume-bar">
+                <div class="volume-fill" id="volume-fill" style="height: 50%;"></div>
+            </div>
+            <div class="volume-text" id="volume-text">50%</div>
+        </div>
+
+        <!-- Indicateur de liste active -->
+        <div class="playlist-indicator" id="playlist-indicator">
+            📺 <span id="playlist-name">Maroc</span>
+        </div>
+
+        <!-- Boutons Navigation -->
+        <div class="nav-controls" id="nav-controls">
+            <div class="nav-group">
+                <button class="nav-btn" onclick="changeChannel(-1)" title="Précédente">❮</button>
+            </div>
+            <div class="nav-group">
+                <button class="nav-btn" onclick="changeChannel(1)" title="Suivante">❯</button>
+                <button class="nav-btn" onclick="toggleFullscreen()" title="Plein Écran (F)">⛶</button>
+            </div>
+        </div>
+
+        <video id="video" controls autoplay playsinline></video>
+        <div id="status-msg" class="status-msg">Chargement...</div>
+        
+        <!-- SIDEBAR OVERLAY -->
+        <div class="sidebar" id="sidebar">
+            <div class="controls">
+                <h3>📺 Liste des Chaînes</h3>
+                
+                <!-- Menu déroulant des playlists -->
+                <div class="input-group" style="margin-bottom: 10px;">
+                  <select id="playlist-select" onchange="selectPlaylist()">
+    <!-- === PAYS === -->
+    <optgroup label="🌍 Par Pays">
+        <option value="https://iptv-org.github.io/iptv/countries/ma.m3u">🇲🇦 Maroc</option>
+        <option value="https://iptv-org.github.io/iptv/countries/eg.m3u">🇪🇬 Égypte</option>
+        <option value="https://iptv-org.github.io/iptv/countries/ae.m3u">🇦🇪 Émirats Arabes Unis</option>
+        <option value="https://iptv-org.github.io/iptv/countries/fr.m3u">🇫🇷 France</option>
+        <option value="https://iptv-org.github.io/iptv/countries/be.m3u">🇧🇪 Belgique</option>
+        <option value="https://iptv-org.github.io/iptv/countries/ch.m3u">🇨🇭 Suisse</option>
+        <option value="https://iptv-org.github.io/iptv/countries/ca.m3u">🇨🇦 Canada</option>
+        <option value="https://iptv-org.github.io/iptv/countries/uk.m3u">🇬🇧 Royaume-Uni</option>
+        <option value="https://iptv-org.github.io/iptv/countries/us.m3u">🇺🇸 États-Unis</option>
+        <option value="https://iptv-org.github.io/iptv/countries/de.m3u">🇩🇪 Allemagne</option>
+        <option value="https://iptv-org.github.io/iptv/countries/es.m3u">🇪🇸 Espagne</option>
+        <option value="https://iptv-org.github.io/iptv/countries/it.m3u">🇮🇹 Italie</option>
+    </optgroup>
+    
+    <!-- === CATÉGORIES === -->
+    <optgroup label="🎬 Divertissement">
+        <option value="https://iptv-org.github.io/iptv/categories/animation.m3u">🎨 Animation</option>
+        <option value="https://iptv-org.github.io/iptv/categories/comedy.m3u">😂 Comédie</option>
+        <option value="https://iptv-org.github.io/iptv/categories/entertainment.m3u">🎭 Divertissement</option>
+        <option value="https://iptv-org.github.io/iptv/categories/family.m3u">👨‍👩‍👧‍👦 Famille</option>
+        <option value="https://iptv-org.github.io/iptv/categories/kids.m3u">🧒 Enfants</option>
+        <option value="https://iptv-org.github.io/iptv/categories/series.m3u">📺 Séries</option>
+        <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Films</option>
+        <option value="https://iptv-org.github.io/iptv/categories/classic.m3u">🎞️ Classiques</option>
+    </optgroup>
+    
+    <optgroup label="📰 Information">
+        <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Actualités</option>
+        <option value="https://iptv-org.github.io/iptv/categories/business.m3u">💼 Business</option>
+        <option value="https://iptv-org.github.io/iptv/categories/documentary.m3u">🎥 Documentaires</option>
+        <option value="https://iptv-org.github.io/iptv/categories/education.m3u">🎓 Éducation</option>
+        <option value="https://iptv-org.github.io/iptv/categories/science.m3u">🔬 Science</option>
+        <option value="https://iptv-org.github.io/iptv/categories/weather.m3u">🌤️ Météo</option>
+        <option value="https://iptv-org.github.io/iptv/categories/legislative.m3u">🏛️ Législatif</option>
+        <option value="https://iptv-org.github.io/iptv/categories/public.m3u">📢 Public</option>
+    </optgroup>
+    
+    <optgroup label="⚽ Sports & Loisirs">
+        <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Sports</option>
+        <option value="https://iptv-org.github.io/iptv/categories/auto.m3u">🚗 Auto/Moto</option>
+        <option value="https://iptv-org.github.io/iptv/categories/outdoor.m3u">🏕️ Plein Air</option>
+        <option value="https://iptv-org.github.io/iptv/categories/travel.m3u">✈️ Voyage</option>
+        <option value="https://iptv-org.github.io/iptv/categories/relax.m3u">🧘 Relax</option>
+    </optgroup>
+    
+    <optgroup label="🎵 Musique & Culture">
+        <option value="https://iptv-org.github.io/iptv/categories/music.m3u">🎵 Musique</option>
+        <option value="https://iptv-org.github.io/iptv/categories/culture.m3u">🎭 Culture</option>
+        <option value="https://iptv-org.github.io/iptv/categories/religious.m3u">🙏 Religieux</option>
+    </optgroup>
+    
+    <optgroup label="🍳 Lifestyle">
+        <option value="https://iptv-org.github.io/iptv/categories/cooking.m3u">🍳 Cuisine</option>
+        <option value="https://iptv-org.github.io/iptv/categories/lifestyle.m3u">✨ Lifestyle</option>
+        <option value="https://iptv-org.github.io/iptv/categories/shop.m3u">🛍️ Shopping</option>
+    </optgroup>
+    
+    <optgroup label="🔧 Autres">
+        <option value="https://iptv-org.github.io/iptv/categories/general.m3u">📺 Généraliste</option>
+        <option value="https://iptv-org.github.io/iptv/categories/interactive.m3u">🎮 Interactif</option>
+        <option value="custom">✏️ URL Personnalisée...</option>
+    </optgroup>
+</select>
+                </div>
+                
+                <!-- Champ URL personnalisée -->
+                <div class="input-group">
+                    <input type="text" id="playlist-url" placeholder="Ou collez votre URL .m3u ici" value="https://iptv-org.github.io/iptv/countries/ma.m3u">
+                    <button class="load-btn" onclick="loadPlaylist()">OK</button>
+                </div>
+
+                <!-- Barre de recherche -->
+                <div class="search-container">
+                    <input type="text" id="search-input" class="search-input" placeholder="🔍 Rechercher une chaîne..." oninput="searchChannels()" onkeyup="handleSearchKey(event)">
+                    <span class="search-icon">🔍</span>
+                    <button class="clear-search" id="clear-search" onclick="clearSearch()">×</button>
+                </div>
+                <div class="search-results-info" id="search-results-info"></div>
+            </div>
+            <ul id="channel-list" class="channel-list">
+                <li class="channel-item" style="justify-content:center; color:rgba(255,255,255,0.5);">Chargement...</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <script>
+        var video = document.getElementById('video');
+        var hls = null;
+        var sidebar = document.getElementById('sidebar');
+        var playerContainer = document.getElementById('player-container');
+        var navControls = document.getElementById('nav-controls');
+        var compactBtn = document.getElementById('compact-btn');
+        var compactIcon = document.getElementById('compact-icon');
+        var channelInfo = document.getElementById('channel-info');
+        var channelNameSpan = document.getElementById('channel-name');
+        var playlistSelect = document.getElementById('playlist-select');
+        var playlistUrlInput = document.getElementById('playlist-url');
+        var playlistIndicator = document.getElementById('playlist-indicator');
+        var playlistNameSpan = document.getElementById('playlist-name');
+        var searchInput = document.getElementById('search-input');
+        var clearSearchBtn = document.getElementById('clear-search');
+        var searchResultsInfo = document.getElementById('search-results-info');
+        var gestureZone = document.getElementById('gesture-zone');
+        var volumeIndicator = document.getElementById('volume-indicator');
+        var volumeFill = document.getElementById('volume-fill');
+        var volumeText = document.getElementById('volume-text');
+        var volumeIcon = document.getElementById('volume-icon');
+        var sidebarClickZone = document.getElementById('sidebar-click-zone');
+        
+        var allChannels = [];
+        var filteredChannels = [];
+        var currentChannelIndex = -1;
+        var currentChannelName = '';
+        var currentPlaylistName = '';
+        var isSidebarOpen = false;
+        
+        // Variables pour le geste de volume
+        var isGesturing = false;
+        var startY = 0;
+        var startVolume = 0;
+        var volumeTimeout = null;
+        
+        var uiTimeout = null;
+        var UI_TIMEOUT_DELAY = 3000;
+
+        function resetUITimeout() {
+            if (uiTimeout) clearTimeout(uiTimeout);
+            
+            navControls.classList.add('visible');
+            compactBtn.classList.add('visible');
+            
+            if (!isSidebarOpen) {
+                uiTimeout = setTimeout(() => {
+                    hideAllUI();
+                }, UI_TIMEOUT_DELAY);
+            }
+        }
+
+        function hideAllUI() {
+            if (isSidebarOpen) return;
+            navControls.classList.remove('visible');
+            compactBtn.classList.remove('visible');
+        }
+
+        function closeSidebar() {
+            isSidebarOpen = false;
+            sidebar.classList.remove('visible');
+            compactBtn.classList.remove('open');
+            compactIcon.innerText = '☰';
+        }
+
+        function toggleSidebar() {
+            isSidebarOpen = !isSidebarOpen;
+            
+            if (isSidebarOpen) {
+                sidebar.classList.add('visible');
+                compactBtn.classList.add('open');
+                compactIcon.innerText = '✕';
+                compactBtn.classList.add('visible');
+                if (uiTimeout) clearTimeout(uiTimeout);
+            } else {
+                closeSidebar();
+                resetUITimeout();
+            }
+        }
+
+        function selectPlaylist() {
+            const selectedValue = playlistSelect.value;
+            
+            if (selectedValue === 'custom') {
+                playlistUrlInput.value = '';
+                playlistUrlInput.focus();
+                playlistUrlInput.placeholder = 'Collez votre URL .m3u ici';
+            } else {
+                playlistUrlInput.value = selectedValue;
+                loadPlaylist();
+            }
+            
+            resetUITimeout();
+        }
+
+        function showPlaylistIndicator() {
+            const selectedOption = playlistSelect.options[playlistSelect.selectedIndex];
+            currentPlaylistName = selectedOption.text.replace(/^[^\s]+\s/, '');
+            playlistNameSpan.innerText = currentPlaylistName;
+            playlistIndicator.classList.add('visible');
+            
+            setTimeout(() => {
+                playlistIndicator.classList.remove('visible');
+            }, 3000);
+        }
+
+        function searchChannels() {
+            const query = searchInput.value.toLowerCase().trim();
+            
+            if (query.length > 0) {
+                clearSearchBtn.classList.add('visible');
+            } else {
+                clearSearchBtn.classList.remove('visible');
+            }
+            
+            if (query === '') {
+                filteredChannels = allChannels;
+                searchResultsInfo.innerText = '';
+            } else {
+                filteredChannels = allChannels.filter(channel => 
+                    channel.name.toLowerCase().includes(query)
+                );
+                
+                const count = filteredChannels.length;
+                if (count === 0) {
+                    searchResultsInfo.innerText = '❌ Aucune chaîne trouvée';
+                } else if (count === 1) {
+                    searchResultsInfo.innerText = `✓ 1 chaîne trouvée`;
+                } else {
+                    searchResultsInfo.innerText = `✓ ${count} chaînes trouvées`;
+                }
+            }
+            
+            renderChannels(filteredChannels);
+        }
+
+        function clearSearch() {
+            searchInput.value = '';
+            clearSearchBtn.classList.remove('visible');
+            searchResultsInfo.innerText = '';
+            filteredChannels = allChannels;
+            renderChannels(allChannels);
+            searchInput.focus();
+        }
+
+        function handleSearchKey(event) {
+            if (event.key === 'Escape') {
+                clearSearch();
+            }
+        }
+
+        function highlightText(text, query) {
+            if (!query) return text;
+            
+            const regex = new RegExp(`(${query})`, 'gi');
+            return text.replace(regex, '<span class="highlight">$1</span>');
+        }
+
+        // === CONTRÔLE DU VOLUME PAR GESTE ===
+        
+        function showVolumeIndicator() {
+            volumeIndicator.classList.add('visible');
+            
+            if (volumeTimeout) clearTimeout(volumeTimeout);
+            volumeTimeout = setTimeout(() => {
+                volumeIndicator.classList.remove('visible');
+            }, 1500);
+        }
+
+        function updateVolumeDisplay(volume) {
+            const percentage = Math.round(volume * 100);
+            volumeFill.style.height = percentage + '%';
+            volumeText.innerText = percentage + '%';
+            
+            if (volume === 0) {
+                volumeIcon.innerText = '🔇';
+            } else if (volume < 0.3) {
+                volumeIcon.innerText = '🔈';
+            } else if (volume < 0.7) {
+                volumeIcon.innerText = '🔉';
+            } else {
+                volumeIcon.innerText = '🔊';
+            }
+        }
+
+        function setVolume(volume) {
+            volume = Math.max(0, Math.min(1, volume));
+            video.volume = volume;
+            updateVolumeDisplay(volume);
+            showVolumeIndicator();
+        }
+
+        // Événements pour le geste de volume (Touch)
+        gestureZone.addEventListener('touchstart', function(e) {
+            isGesturing = true;
+            startY = e.touches[0].clientY;
+            startVolume = video.volume;
+            gestureZone.classList.add('active');
+            e.preventDefault();
+            e.stopPropagation();
+        }, { passive: false });
+
+        gestureZone.addEventListener('touchmove', function(e) {
+            if (!isGesturing) return;
+            
+            const currentY = e.touches[0].clientY;
+            const deltaY = startY - currentY;
+            const sensitivity = 0.005;
+            
+            let newVolume = startVolume + (deltaY * sensitivity);
+            setVolume(newVolume);
+            
+            e.preventDefault();
+            e.stopPropagation();
+        }, { passive: false });
+
+        gestureZone.addEventListener('touchend', function(e) {
+            isGesturing = false;
+            gestureZone.classList.remove('active');
+            e.stopPropagation();
+        });
+
+        // Événements pour le geste de volume (Souris)
+        gestureZone.addEventListener('mousedown', function(e) {
+            isGesturing = true;
+            startY = e.clientY;
+            startVolume = video.volume;
+            gestureZone.classList.add('active');
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isGesturing) return;
+            
+            const currentY = e.clientY;
+            const deltaY = startY - currentY;
+            const sensitivity = 0.005;
+            
+            let newVolume = startVolume + (deltaY * sensitivity);
+            setVolume(newVolume);
+        });
+
+        document.addEventListener('mouseup', function(e) {
+            if (isGesturing) {
+                isGesturing = false;
+                gestureZone.classList.remove('active');
+            }
+        });
+
+        // === ZONE DE CLIC GAUCHE POUR SIDEBAR ===
+        if (sidebarClickZone) {
+            sidebarClickZone.addEventListener('click', function(e) {
+                // Ignorer si on clique sur un élément interactif dans la sidebar
+                if (e.target.closest('.sidebar')) return;
+                toggleSidebar();
+                if (navigator.vibrate) navigator.vibrate(30);
+            });
+        }
+
+        // Autres événements UI
+        playerContainer.addEventListener('mousemove', resetUITimeout);
+        playerContainer.addEventListener('click', function(e) {
+            if (!e.target.closest('.compact-btn') && !e.target.closest('.sidebar') && !e.target.closest('.gesture-zone') && !e.target.closest('.sidebar-click-zone')) {
+                resetUITimeout();
+            }
+        });
+        playerContainer.addEventListener('touchstart', function(e) {
+            if (!e.target.closest('.gesture-zone')) {
+                resetUITimeout();
+            }
+        });
+        playerContainer.addEventListener('keydown', resetUITimeout);
+
+        playerContainer.addEventListener('mouseleave', function() {
+            hideAllUI();
+            if (uiTimeout) clearTimeout(uiTimeout);
+        });
+
+        async function loadPlaylist() {
+            const url = playlistUrlInput.value;
+            const listContainer = document.getElementById('channel-list');
+            const statusMsg = document.getElementById('status-msg');
+            
+            if (!url) {
+                listContainer.innerHTML = '<li class="channel-item" style="justify-content:center; color:#ff6b6b;">Veuillez entrer une URL</li>';
+                return;
+            }
+            
+            listContainer.innerHTML = '<li class="channel-item" style="justify-content:center;">Chargement...</li>';
+            statusMsg.style.display = 'block';
+            statusMsg.innerText = "Téléchargement de la liste...";
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Erreur réseau");
+                const text = await response.text();
+
+                allChannels = parseM3U(text);
+                filteredChannels = [...allChannels];
+                
+                if(allChannels.length === 0) throw new Error("Aucune chaîne trouvée");
+
+                renderChannels(filteredChannels);
+                statusMsg.style.display = 'none';
+                
+                showPlaylistIndicator();
+                
+                if(filteredChannels.length > 0) {
+                    playChannel(filteredChannels[0].url, 0, filteredChannels[0].name);
+                }
+
+            } catch (error) {
+                listContainer.innerHTML = `<li class="channel-item" style="color:#ff6b6b; justify-content:center;">Erreur: ${error.message}</li>`;
+                statusMsg.style.display = 'none';
+            }
+        }
+
+        function parseM3U(data) {
+            const lines = data.split('\n');
+            const channels = [];
+            let currentChannel = {};
+
+            lines.forEach(line => {
+                line = line.trim();
+                if (line.startsWith('#EXTINF:')) {
+                    const info = line.split(',');
+                    currentChannel.name = info[info.length - 1] || 'Chaîne Inconnue';
+                    const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+                    currentChannel.logo = logoMatch ? logoMatch[1] : null;
+                } else if (line.startsWith('http')) {
+                    currentChannel.url = line;
+                    channels.push(currentChannel);
+                    currentChannel = {};
+                }
+            });
+            return channels;
+        }
+
+        function renderChannels(channels) {
+            const listContainer = document.getElementById('channel-list');
+            listContainer.innerHTML = '';
+
+            const query = searchInput.value.toLowerCase();
+            const limit = 300;
+            const toShow = channels.slice(0, limit);
+
+            if (toShow.length === 0) {
+                listContainer.innerHTML = '<li class="channel-item" style="justify-content:center; color:rgba(255,255,255,0.5);">Aucune chaîne</li>';
+                return;
+            }
+
+            toShow.forEach((channel, index) => {
+                const li = document.createElement('li');
+                li.className = 'channel-item';
+                li.dataset.index = index;
+                li.dataset.name = channel.name;
+                
+                const logoSrc = channel.logo ? channel.logo : 'https://via.placeholder.com/40?text=TV';
+                const displayName = highlightText(channel.name, query);
+
+                li.innerHTML = `
+                    <img src="${logoSrc}" class="channel-logo" onerror="this.src='https://via.placeholder.com/40?text=No+Img'">
+                    <span>${displayName}</span>
+                `;
+
+                li.onclick = () => {
+                    document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
+                    li.classList.add('active');
+                    playChannel(channel.url, index, channel.name);
+                    resetUITimeout();
+                };
+
+                listContainer.appendChild(li);
+            });
+            
+            if(channels.length > limit) {
+                const info = document.createElement('li');
+                info.className = 'channel-item';
+                info.style.color = 'rgba(255,255,255,0.4)';
+                info.style.justifyContent = 'center';
+                info.innerText = `... et ${channels.length - limit} autres chaînes (utilisez la recherche)`;
+                listContainer.appendChild(info);
+            }
+        }
+
+        function playChannel(source, index, name) {
+            currentChannelIndex = index;
+            currentChannelName = name || 'Chaîne ' + (index + 1);
+            
+            channelNameSpan.innerText = currentChannelName;
+            channelInfo.classList.add('visible');
+            setTimeout(() => {
+                channelInfo.classList.remove('visible');
+            }, 3000);
+
+            const items = document.querySelectorAll('.channel-item');
+            items.forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.name === currentChannelName) {
+                    item.classList.add('active');
+                }
+            });
+            
+            const activeItem = document.querySelector('.channel-item.active');
+            if(activeItem) {
+                activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            if (Hls.isSupported()) {
+                if(hls) hls.destroy();
+                hls = new Hls();
+                hls.loadSource(source);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    video.play();
+                });
+                hls.on(Hls.Events.ERROR, function (event, data) {
+                    if (data.fatal) hls.startLoad();
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = source;
+                video.play();
+            }
+        }
+
+        function changeChannel(direction) {
+            if (filteredChannels.length === 0) return;
+
+            let newIndex = currentChannelIndex + direction;
+
+            if (newIndex >= filteredChannels.length) newIndex = 0;
+            else if (newIndex < 0) newIndex = filteredChannels.length - 1;
+
+            const channel = filteredChannels[newIndex];
+            playChannel(channel.url, newIndex, channel.name);
+            resetUITimeout();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                if (playerContainer.requestFullscreen) playerContainer.requestFullscreen();
+                else if (playerContainer.webkitRequestFullscreen) playerContainer.webkitRequestFullscreen();
+                else if (playerContainer.msRequestFullscreen) playerContainer.msRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                else if (document.msExitFullscreen) document.msExitFullscreen();
+            }
+        }
+
+        // === ENREGISTREMENT PWA ===
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((registration) => {
+                        console.log('✅ Service Worker enregistré:', registration.scope);
+                        
+                        registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    if (confirm('🔄 Nouvelle version disponible ! Recharger ?')) {
+                                        newWorker.postMessage('SKIP_WAITING');
+                                        window.location.reload();
+                                    }
+                                }
+                            });
+                        });
+                    })
+                    .catch((err) => console.error('❌ Échec enregistrement SW:', err));
+            });
+        }
+
+        // === BOUTON D'INSTALLATION PWA ===
+        let deferredPrompt;
+        const installBtn = document.createElement('button');
+        installBtn.id = 'pwa-install-btn';
+        installBtn.innerHTML = '📱 Installer l\'app';
+        document.body.appendChild(installBtn);
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'flex';
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('✅ Utilisateur a installé l\'app');
+                }
+                deferredPrompt = null;
+                installBtn.style.display = 'none';
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installBtn.style.display = 'none';
+            console.log('🎉 PWA installée !');
+        });
+
+        window.onload = function() {
+            loadPlaylist();
+        };
+
+        document.addEventListener('keydown', function(event) {
+            if (event.target.tagName === 'INPUT' || event.target.tagName === 'SELECT') return;
+
+            switch(event.key) {
+                case 'ArrowRight': changeChannel(1); break;
+                case 'ArrowLeft': changeChannel(-1); break;
+                case 'ArrowUp': 
+                    setVolume(video.volume + 0.1); 
+                    resetUITimeout();
+                    break;
+                case 'ArrowDown': 
+                    setVolume(video.volume - 0.1); 
+                    resetUITimeout();
+                    break;
+                case 'f':
+                case 'F': toggleFullscreen(); break;
+                case 'm':
+                case 'M': toggleSidebar(); break;
+                case '/':
+                case 'F3':
+                    if (!isSidebarOpen) {
+                        toggleSidebar();
+                    }
+                    setTimeout(() => {
+                        searchInput.focus();
+                        searchInput.select();
+                    }, 100);
+                    break;
+                case 'Escape': 
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen();
+                    } else if (isSidebarOpen) {
+                        toggleSidebar();
+                    } else {
+                        hideAllUI();
+                        if (uiTimeout) clearTimeout(uiTimeout);
+                    }
+                    break;
+            }
+        });
+
+        resetUITimeout();
+    </script>
+</body>
+</html>

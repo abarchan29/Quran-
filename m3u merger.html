@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Fusionneur M3U / M3U8 - Outil de merge avancé</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #10141c 0%, #1a1f2c 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .glass-card {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(22, 28, 38, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            padding: 1.8rem;
+            transition: all 0.2s ease;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #E0F2FE, #A5F3FC, #7DD3FC);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin: 0 0 0.25rem 0;
+            letter-spacing: -0.3px;
+        }
+
+        .sub {
+            color: #94a3b8;
+            margin-bottom: 2rem;
+            border-left: 3px solid #3b82f6;
+            padding-left: 0.85rem;
+            font-weight: 400;
+            font-size: 0.95rem;
+        }
+
+        .grid-2col {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+        }
+
+        .panel {
+            flex: 1;
+            min-width: 280px;
+            background: rgba(15, 20, 28, 0.7);
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.4rem;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            transition: border 0.2s;
+        }
+
+        .panel:hover {
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .panel h2 {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #cbd5e6;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            background: #1e293b;
+            border-radius: 40px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #60a5fa;
+        }
+
+        .file-list {
+            background: #0f1219;
+            border-radius: 1.2rem;
+            padding: 0.8rem;
+            margin-bottom: 1.2rem;
+            max-height: 280px;
+            overflow-y: auto;
+            border: 1px solid #2d3a4e;
+        }
+
+        .file-item {
+            background: #1a212e;
+            margin: 0.5rem 0;
+            padding: 0.6rem 0.9rem;
+            border-radius: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            word-break: break-all;
+            transition: 0.1s;
+        }
+
+        .file-name {
+            color: #b9c7db;
+            font-family: monospace;
+            font-size: 0.8rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .file-size {
+            color: #5b6e8c;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        .remove-file {
+            background: none;
+            border: none;
+            color: #f87171;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            padding: 0 4px;
+            border-radius: 30px;
+            transition: 0.1s;
+        }
+
+        .remove-file:hover {
+            color: #ff4d4d;
+            transform: scale(1.1);
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            background: #1f2a3e;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+        }
+
+        button.primary {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        button.primary:hover {
+            background: #3b82f6;
+            transform: translateY(-1px);
+        }
+
+        button:hover {
+            background: #2d3b50;
+        }
+
+        .danger-btn {
+            background: #991b1b30;
+            border: 1px solid #dc262650;
+        }
+
+        .danger-btn:hover {
+            background: #b91c1c70;
+        }
+
+        textarea, .preview-box {
+            width: 100%;
+            background: #0a0e14;
+            border: 1px solid #2d3a50;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            color: #e2e8f0;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.75rem;
+            line-height: 1.4;
+            resize: vertical;
+        }
+
+        textarea {
+            min-height: 220px;
+        }
+
+        .preview-box {
+            min-height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .info-bar {
+            background: #0b1018;
+            border-radius: 1rem;
+            padding: 0.6rem 1rem;
+            margin: 1rem 0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: #7e8aa8;
+        }
+
+        .status {
+            color: #4ade80;
+        }
+
+        hr {
+            border-color: #2a3448;
+            margin: 1.2rem 0;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #475569;
+            margin-top: 1.8rem;
+        }
+
+        @media (max-width: 780px) {
+            body {
+                padding: 1rem;
+            }
+            .glass-card {
+                padding: 1rem;
+            }
+            .panel {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="glass-card">
+    <h1>⚡ M3U Merger · Fusionneur avancé</h1>
+    <div class="sub">Fusionne plusieurs fichiers M3U / M3U8 en une seule playlist propre. Préserve les infobars, groupes, et URLs.</div>
+
+    <div class="grid-2col">
+        <!-- Colonne gauche : gestion fichiers -->
+        <div class="panel">
+            <h2>📂 Fichiers sources <span class="badge">M3U / M3U8</span></h2>
+            <div class="btn-group">
+                <button id="addFilesBtn">➕ Ajouter fichier(s)</button>
+                <button id="clearAllBtn" class="danger-btn">🗑️ Tout effacer</button>
+                <input type="file" id="fileInput" accept=".m3u,.m3u8,application/vnd.apple.mpegurl,audio/x-mpegurl,text/plain" multiple style="display: none;">
+            </div>
+            <div id="fileListContainer" class="file-list">
+                <div style="text-align: center; color: #5f6c86; padding: 2rem;">Aucun fichier ajouté<br>Sélectionnez des fichiers .m3u ou .m3u8</div>
+            </div>
+            <div class="info-bar">
+                <span>📎 Nombre de fichiers : <strong id="fileCount">0</strong></span>
+                <span>📊 Lignes totales estimées : <strong id="totalLinesEst">0</strong></span>
+            </div>
+            <div class="btn-group">
+                <button id="mergeBtn" class="primary">🔄 Fusionner & Générer</button>
+                <button id="downloadBtn" class="primary" disabled>💾 Télécharger M3U fusionné</button>
+            </div>
+        </div>
+
+        <!-- Colonne droite : Aperçu / Résultat -->
+        <div class="panel">
+            <h2>📺 Aperçu du résultat</h2>
+            <div class="preview-box" id="previewArea">
+                ⚡ Cliquez sur "Fusionner & Générer" pour voir l'aperçu...
+            </div>
+            <div class="info-bar">
+                <span>📦 Chaînes / Entrées trouvées : <strong id="entryCount">0</strong></span>
+                <span>🏷️ En-tête EXTM3U : <span id="headerStatus" class="status">✓ présent</span></span>
+            </div>
+            <div style="font-size: 0.7rem; color:#5f7188; margin-top: 8px;">
+                🔍 Fusion intelligente : suppression des doublons d'URL exacts, préserve les #EXTINF et métadonnées.
+            </div>
+        </div>
+    </div>
+    <hr>
+    <footer>
+        🧩 Fusionneur M3U/M3U8 — fonctionne entièrement en local, aucun transfert de données. Gère l'encodage UTF-8.
+        <br>Supporte les commentaires, #EXTM3U, #EXTINF, balises étendues et URLs.
+    </footer>
+</div>
+
+<script>
+    // ---------- État ----------
+    let uploadedFiles = [];      // tableau d'objets { name: string, content: string, size: number }
+    let mergedContent = "";      // dernier contenu fusionné
+    let currentEntryCount = 0;
+
+    // Éléments DOM
+    const fileInput = document.getElementById('fileInput');
+    const addBtn = document.getElementById('addFilesBtn');
+    const clearBtn = document.getElementById('clearAllBtn');
+    const fileListDiv = document.getElementById('fileListContainer');
+    const mergeBtn = document.getElementById('mergeBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const previewArea = document.getElementById('previewArea');
+    const fileCountSpan = document.getElementById('fileCount');
+    const totalLinesEstSpan = document.getElementById('totalLinesEst');
+    const entryCountSpan = document.getElementById('entryCount');
+    const headerStatusSpan = document.getElementById('headerStatus');
+
+    // Helper: formater taille
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' o';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' Ko';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' Mo';
+    }
+
+    // Mettre à jour l'affichage de la liste des fichiers
+    function updateFileListUI() {
+        if (uploadedFiles.length === 0) {
+            fileListDiv.innerHTML = `<div style="text-align: center; color: #5f6c86; padding: 2rem;">Aucun fichier ajouté<br>Sélectionnez des fichiers .m3u ou .m3u8</div>`;
+            fileCountSpan.innerText = '0';
+            totalLinesEstSpan.innerText = '0';
+            downloadBtn.disabled = true;
+            return;
+        }
+
+        let totalLinesApprox = 0;
+        let html = '';
+        uploadedFiles.forEach((file, idx) => {
+            const lines = file.content.split(/\r?\n/).length;
+            totalLinesApprox += lines;
+            html += `
+                <div class="file-item">
+                    <span class="file-name" title="${escapeHtml(file.name)}">📄 ${escapeHtml(file.name)}</span>
+                    <span class="file-size">${formatSize(file.size)} • ${lines} lignes</span>
+                    <button class="remove-file" data-index="${idx}">✕</button>
+                </div>
+            `;
+        });
+        fileListDiv.innerHTML = html;
+        fileCountSpan.innerText = uploadedFiles.length;
+        totalLinesEstSpan.innerText = totalLinesApprox;
+
+        // Attacher les événements de suppression
+        document.querySelectorAll('.remove-file').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.getAttribute('data-index'), 10);
+                if (!isNaN(idx)) {
+                    uploadedFiles.splice(idx, 1);
+                    updateFileListUI();
+                    // réinitialiser l'aperçu après suppression
+                    mergedContent = "";
+                    previewArea.innerHTML = "❌ Fichiers modifiés. Relancez la fusion.";
+                    downloadBtn.disabled = true;
+                    entryCountSpan.innerText = "0";
+                    headerStatusSpan.innerText = "—";
+                }
+            });
+        });
+        // désactiver le téléchargement tant qu'on n'a pas refusionné
+        downloadBtn.disabled = true;
+        mergedContent = "";
+        entryCountSpan.innerText = "0";
+        headerStatusSpan.innerText = "—";
+        previewArea.innerHTML = "📂 Fichiers chargés. Cliquez sur « Fusionner & Générer » pour créer la playlist globale.";
+    }
+
+    // Petit utilitaire anti-XSS
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // Lire un fichier en tant que texte (UTF-8)
+    function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.onerror = (e) => reject(new Error("Erreur lecture fichier"));
+            reader.readAsText(file, "UTF-8");
+        });
+    }
+
+    // Ajouter des fichiers depuis l'input
+    async function handleFiles(files) {
+        if (!files || files.length === 0) return;
+        for (let i = 0; i < files.length; i++) {
+            const f = files[i];
+            // Vérifier extension / type MIME indicatif
+            const ext = f.name.split('.').pop().toLowerCase();
+            if (ext !== 'm3u' && ext !== 'm3u8' && !f.type.includes('mpegurl') && !f.type.includes('m3u')) {
+                // On accepte quand même par tolérance, mais prévenir
+                console.warn(`fichier ${f.name} n'a pas extension .m3u/.m3u8, tentative de chargement`);
+            }
+            try {
+                const content = await readFileAsText(f);
+                // Nettoyage basique: remplacer \r\n par \n pour normalisation
+                const normalizedContent = content.replace(/\r\n?/g, '\n');
+                uploadedFiles.push({
+                    name: f.name,
+                    content: normalizedContent,
+                    size: f.size,
+                });
+            } catch (err) {
+                alert(`Impossible de lire ${f.name} : ${err.message}`);
+            }
+        }
+        updateFileListUI();
+    }
+
+    addBtn.addEventListener('click', () => {
+        fileInput.click();
+    });
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            handleFiles(Array.from(e.target.files));
+        }
+        fileInput.value = ''; // reset pour pouvoir re-sélectionner les mêmes
+    });
+
+    clearBtn.addEventListener('click', () => {
+        if (uploadedFiles.length > 0 && confirm('Effacer tous les fichiers chargés ?')) {
+            uploadedFiles = [];
+            updateFileListUI();
+            mergedContent = "";
+            previewArea.innerHTML = "🧹 Aucun fichier. Ajoutez des playlists M3U.";
+            downloadBtn.disabled = true;
+            entryCountSpan.innerText = "0";
+            headerStatusSpan.innerText = "—";
+        } else if (uploadedFiles.length === 0) {
+            // rien à effacer
+        }
+    });
+
+    // ---------- Cœur du fusionneur M3U ----------
+    function mergeM3UFiles(filesArray) {
+        if (!filesArray.length) {
+            return { finalContent: "#EXTM3U\n", entriesCount: 0, hasHeader: true };
+        }
+
+        // 1. collecter toutes les lignes, en préservant les en-têtes séparés
+        let allLines = [];
+        let globalHeaderFound = false;
+        let headerLine = "#EXTM3U";   // standard
+
+        for (let file of filesArray) {
+            const lines = file.content.split('\n');
+            if (lines.length === 0) continue;
+            // vérifier si ce fichier contient #EXTM3U en début (tolérance casse)
+            let fileHasHeader = false;
+            for (let line of lines) {
+                if (line.trim().startsWith('#EXTM3U')) {
+                    fileHasHeader = true;
+                    globalHeaderFound = true;
+                    break;
+                }
+            }
+            // On ajoute toutes les lignes mais en évitant les doublons d'en-tête multiples ? 
+            // Pour fusion on va simplement passer toutes les lignes sauf qu'on supprime le premier #EXTM3U si présent dans les fichiers après le premier
+            // Stratégie: on va construire une liste propre: on s'assure qu'il n'y a qu'un seul #EXTM3U en tête finale.
+            // Mais pour conserver l'ordre et la logique, on va collecter toutes les lignes en filtrant intelligemment les headers dupliqués.
+            // On garde aussi les commentaires et balises étendues.
+            for (let line of lines) {
+                allLines.push(line);
+            }
+        }
+
+        // Nettoyage: on va construire le contenu final avec un seul #EXTM3U au début, puis toutes les lignes qui ne sont pas un #EXTM3U redondant (sauf si c'est le premier)
+        // mais également conserver les éventuels #EXTM3U à l'intérieur ? Non, spec M3U: #EXTM3U doit être la première ligne. On supprime les autres occurences.
+        const cleanedLines = [];
+        let firstHeaderFound = false;
+        for (let i = 0; i < allLines.length; i++) {
+            let line = allLines[i];
+            const trimmed = line.trim();
+            if (trimmed.startsWith('#EXTM3U')) {
+                if (!firstHeaderFound) {
+                    cleanedLines.push("#EXTM3U");
+                    firstHeaderFound = true;
+                }
+                // sinon on ignore les autres occurences d'en-tête
+                continue;
+            }
+            // Garder toutes les autres lignes (commentaires, EXTINF, URLs, etc)
+            cleanedLines.push(line);
+        }
+
+        // Si aucun header trouvé, on ajoute tout de même le header standard
+        if (!firstHeaderFound && cleanedLines.length > 0) {
+            cleanedLines.unshift("#EXTM3U");
+        } else if (!firstHeaderFound && cleanedLines.length === 0) {
+            cleanedLines.push("#EXTM3U");
+        }
+
+        // Étape 2 : Dédoublonnage intelligent basé sur les URLs des flux (éviter les doublons exacts)
+        // On parcourt les lignes et on extrait les URLs (lignes ne commençant pas par #)
+        // On veut garder la première occurrence d'une URL et supprimer les entrées complètes suivantes qui ont la même URL.
+        // Stratégie: créer un tableau d'objets "blocs" (groupe EXTINF + URL). Une entrée est composée d'une ou plusieurs lignes d'infos (#EXTINF, #EXTVLCOPT, etc.) puis la ligne URL.
+        // Approche simplifiée robuste: on reconstruit la playlist en traitant les blocs.
+        const blocks = [];
+        let currentBlock = [];
+        let insideUrl = false;
+        for (let i = 0; i < cleanedLines.length; i++) {
+            const line = cleanedLines[i];
+            const isCommentOrTag = line.startsWith('#');
+            if (!isCommentOrTag && line.trim().length > 0) {
+                // c'est une URL (ou chemin)
+                currentBlock.push(line);
+                blocks.push([...currentBlock]); // clone du bloc complet (metadata + URL)
+                currentBlock = [];
+            } else {
+                currentBlock.push(line);
+            }
+        }
+        if (currentBlock.length > 0) {
+            // si dernier bloc sans URL? on l'ajoute quand même (peu probable)
+            blocks.push(currentBlock);
+        }
+
+        // Dédoublonner par URL (la dernière ligne de chaque bloc est l'URL)
+        const seenUrls = new Set();
+        const uniqueBlocks = [];
+        for (let block of blocks) {
+            if (block.length === 0) continue;
+            const lastLine = block[block.length - 1].trim();
+            // est-ce que c'est une URL? (simple détection: contient http://, https://, ou commence par un chemin)
+            const isUrl = /^https?:\/\//i.test(lastLine) || /^\/?[^#\s]+\.(m3u8?|ts|mpd|m3u)/i.test(lastLine);
+            if (isUrl) {
+                const urlKey = lastLine;
+                if (!seenUrls.has(urlKey)) {
+                    seenUrls.add(urlKey);
+                    uniqueBlocks.push(block);
+                }
+                // sinon on skip (doublon)
+            } else {
+                // si c'est un commentaire ou ligne spéciale sans URL (rare mais on garde)
+                uniqueBlocks.push(block);
+            }
+        }
+
+        // Reconstruction du contenu final
+        let finalLines = [];
+        // ajout du header
+        finalLines.push("#EXTM3U");
+        for (let block of uniqueBlocks) {
+            for (let line of block) {
+                if (line.trim() !== "") {
+                    finalLines.push(line);
+                }
+            }
+        }
+
+        // compter les entrées (nombre d'URLs détectées dans le résultat final)
+        let entries = 0;
+        for (let line of finalLines) {
+            const trimmed = line.trim();
+            if (trimmed && !trimmed.startsWith('#')) {
+                if (/^https?:\/\//i.test(trimmed) || trimmed.includes('.m3u8') || trimmed.includes('.ts')) {
+                    entries++;
+                }
+            }
+        }
+
+        const finalContent = finalLines.join('\n');
+        return { finalContent, entriesCount: entries, hasHeader: true };
+    }
+
+    // Action de fusion
+    function performMerge() {
+        if (uploadedFiles.length === 0) {
+            alert("Aucun fichier M3U chargé. Veuillez ajouter des playlists.");
+            return;
+        }
+
+        const result = mergeM3UFiles(uploadedFiles);
+        mergedContent = result.finalContent;
+        currentEntryCount = result.entriesCount;
+
+        // Aperçu (limiter à 4000 caractères pour fluidité)
+        let previewText = mergedContent;
+        if (previewText.length > 3500) {
+            previewText = previewText.substring(0, 3400) + "\n\n... (aperçu tronqué) ...\n" + previewText.substring(previewText.length - 300);
+        }
+        previewArea.innerHTML = `<span style="font-family: monospace; white-space: pre-wrap;">${escapeHtml(previewText)}</span>`;
+        entryCountSpan.innerText = currentEntryCount;
+        headerStatusSpan.innerText = result.hasHeader ? "✓ présent" : "⚠️ manuel";
+        downloadBtn.disabled = false;
+    }
+
+    mergeBtn.addEventListener('click', performMerge);
+
+    // Téléchargement du fichier fusionné
+    downloadBtn.addEventListener('click', () => {
+        if (!mergedContent || mergedContent.trim() === "") {
+            alert("Aucun contenu fusionné disponible. Générez d'abord la fusion.");
+            return;
+        }
+        // nom de fichier avec date
+        const now = new Date();
+        const timestamp = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}_${now.getHours()}-${now.getMinutes()}`;
+        const filename = `playlist_fusionnee_${timestamp}.m3u`;
+        const blob = new Blob([mergedContent], { type: 'application/vnd.apple.mpegurl' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    // Initial UI
+    updateFileListUI();
+    previewArea.innerHTML = "✨ Ajoutez des fichiers .m3u ou .m3u8, puis lancez la fusion.\nLes doublons d'URL sont automatiquement éliminés.";
+</script>
+</body>
+</html>

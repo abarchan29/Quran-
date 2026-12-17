@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau Électrique Triphasé - Sauvegarde de configuration</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  :root {
+    --bg-primary: #808080;
+    --bg-secondary: #f5f2f5;
+    --bg-card: #ffffff;
+    --border-light: #e0e0e0;
+    --border-medium: #d0d0d0;
+    --on: #38bdf8;
+    --on-light: #ffffff;
+    --on-glow: rgba(34,197,94,0.2);
+    --trip: #ef4444;
+    --trip-light: #fef2f2;
+    --trip-glow: rgba(239,68,68,0.15);
+    --warn: #f97316;
+    --warn-light: #fff7ed;
+    --text-primary: #1f2937;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --phase1: #38bdf8;
+    --phase2: #4ade80;
+    --phase3: #f97316;
+    --phase-tri: #a855f7;
+    --metal: linear-gradient(135deg, #f5f5f5, #ececec);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.05);
+    --module-width: 58px;
+    --module-height: 120px;
+    --double-module-width: 120px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #808080;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 30px 20px 60px;
+  }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes pulse { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+  .header { text-align: center; margin-bottom: 32px; animation: fadeInUp 0.5s ease; }
+  .header h1 { font-family: 'Share Tech Mono', monospace; font-size: clamp(20px, 4vw, 28px); color: #ffffff; letter-spacing: 3px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+  .header h1 i { color: #ffffff; margin-right: 8px; }
+  .header p { font-size: 14px; color: #e0e0e0; margin-top: 8px; }
+
+  .main-container { display: flex; gap: 24px; width: min(1600px, 100%); flex-wrap: wrap; margin: 0 auto; }
+  .cabinet { flex: 2; min-width: 350px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 24px; padding: 24px; box-shadow: var(--shadow-lg); transition: all 0.3s ease; }
+  .cabinet.full-width { flex: 1; width: 100%; }
+
+  .edit-panel { flex: 1; min-width: 340px; background: var(--bg-card); border-radius: 24px; border: 1px solid var(--border-light); padding: 0; box-shadow: var(--shadow-lg); height: fit-content; position: sticky; top: 20px; overflow: hidden; }
+  .edit-panel.hidden { display: none; }
+  .edit-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-light); cursor: pointer; }
+  .edit-header h3 { font-family: 'Share Tech Mono', monospace; font-size: 16px; color: var(--text-primary); margin: 0; letter-spacing: 1px; }
+  .toggle-edit-btn { background: var(--bg-card); border: 1px solid var(--border-light); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: var(--text-secondary); transition: all 0.2s; }
+  .toggle-edit-btn:hover { background: var(--on); color: white; border-color: var(--on); }
+  .edit-content { transition: all 0.3s ease; }
+  .edit-content.collapsed { display: none; }
+  .floating-edit-btn { position: fixed; bottom: 30px; right: 30px; background: var(--on); color: white; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: all 0.2s; z-index: 1000; display: none; align-items: center; justify-content: center; }
+  .floating-edit-btn:hover { transform: scale(1.05); background: #16a34a; }
+  .floating-edit-btn.visible { display: flex; }
+
+  .edit-tabs { display: flex; gap: 0; background: var(--bg-secondary); border-bottom: 1px solid var(--border-light); }
+  .edit-tab { flex: 1; padding: 14px; background: transparent; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s; }
+  .edit-tab.active { color: var(--on); background: var(--bg-card); border-bottom: 2px solid var(--on); }
+  .edit-tab:hover:not(.active) { color: var(--text-primary); background: rgba(34,197,94,0.05); }
+  .tab-content { display: none; padding: 20px; }
+  .tab-content.active { display: block; animation: fadeInUp 0.3s ease; }
+
+  .circuit-list, .diff-list { max-height: 380px; overflow-y: auto; margin-bottom: 20px; scrollbar-width: thin; scrollbar-color: var(--border-medium) var(--bg-secondary); }
+  .circuit-list::-webkit-scrollbar, .diff-list::-webkit-scrollbar { width: 6px; }
+  .circuit-list::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 4px; }
+  .circuit-list::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 4px; }
+
+  .circuit-item, .diff-item { background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+  .circuit-item:hover, .diff-item:hover { background: var(--on-light); border-color: var(--on); transform: translateX(4px); }
+  .circuit-item.selected, .diff-item.selected { background: var(--on-light); border-color: var(--on); box-shadow: 0 0 0 2px var(--on-glow); }
+
+  .circuit-header, .diff-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .circuit-name, .diff-name { font-weight: 600; font-size: 14px; color: var(--text-primary); }
+  .circuit-phase { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+  .circuit-phase.L1 { background: var(--phase1); color: white; }
+  .circuit-phase.L2 { background: var(--phase2); color: white; }
+  .circuit-phase.L3 { background: var(--phase3); color: white; }
+  .circuit-phase.Tri { background: var(--phase-tri); color: white; }
+  .diff-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; background: var(--bg-secondary); border: 1px solid var(--border-light); color: var(--text-secondary); }
+  .diff-badge.tripped { background: var(--trip-light); color: var(--trip); border-color: var(--trip); }
+  .circuit-details, .diff-details { font-size: 11px; color: var(--text-secondary); display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+  .form-group input, .form-group select { width: 100%; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text-primary); transition: all 0.2s; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--on); box-shadow: 0 0 0 3px var(--on-glow); }
+
+  .btn-group { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+  .btn { padding: 10px 16px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; flex: 1; text-align: center; color: var(--text-secondary); }
+  .btn:hover { background: var(--bg-card); border-color: var(--border-medium); color: var(--text-primary); }
+  .btn-primary { background: var(--on); border: none; color: white; }
+  .btn-primary:hover { background: #16a34a; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-danger { color: var(--trip); }
+  .btn-danger:hover { background: var(--trip-light); border-color: var(--trip); color: var(--trip); }
+  .btn-warning { color: var(--warn); }
+  .btn-warning:hover { background: var(--warn-light); border-color: var(--warn); color: var(--warn); }
+  .btn-save { background: #3b82f6; border: none; color: white; }
+  .btn-save:hover { background: #2563eb; }
+  .btn-load { background: #8b5cf6; border: none; color: white; }
+  .btn-load:hover { background: #7c3aed; }
+
+  .phase-indicators { display: flex; gap: 16px; justify-content: center; margin-bottom: 24px; }
+  .phase { flex: 1; text-align: center; padding: 14px; border-radius: 16px; background: var(--bg-secondary); border: 1px solid var(--border-light); }
+  .phase-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .phase.L1 .phase-label { color: var(--phase1); }
+  .phase.L2 .phase-label { color: var(--phase2); }
+  .phase.L3 .phase-label { color: var(--phase3); }
+  .phase-values { font-family: 'Share Tech Mono', monospace; font-size: 14px; color: var(--text-primary); }
+
+  .panel-label { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 20px; margin-bottom: 24px; }
+  .panel-label .brand { font-family: 'Share Tech Mono', monospace; font-size: 13px; color: var(--text-secondary); letter-spacing: 1px; }
+  .panel-label .voltage { font-family: 'Share Tech Mono', monospace; font-size: 26px; color: var(--on); font-weight: bold; }
+  .panel-label .info { font-size: 12px; color: var(--text-secondary); text-align: right; }
+
+  .busbar { height: 4px; background: linear-gradient(90deg, var(--border-light), var(--phase1), var(--phase2), var(--phase3), var(--phase-tri), var(--on), var(--border-light)); border-radius: 4px; margin: 12px 0 16px; }
+
+  .balance-bar { background: var(--bg-secondary); border-radius: 16px; padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; border: 1px solid var(--border-light); }
+  .balance-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.5px; }
+  .balance-phases { display: flex; gap: 20px; flex-wrap: wrap; }
+  .balance-phase { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border-light); }
+  .balance-phase-label { font-weight: 600; font-size: 12px; }
+  .balance-phase-label.L1 { color: var(--phase1); }
+  .balance-phase-label.L2 { color: var(--phase2); }
+  .balance-phase-label.L3 { color: var(--phase3); }
+  .balance-value { font-family: 'Share Tech Mono', monospace; font-size: 14px; font-weight: bold; color: var(--text-primary); }
+  .balance-bar-graph { flex: 1; min-width: 200px; height: 8px; background: var(--border-light); border-radius: 4px; overflow: hidden; display: flex; }
+  .balance-bar-segment { height: 100%; transition: width 0.3s ease; }
+  .balance-bar-segment.L1 { background: var(--phase1); }
+  .balance-bar-segment.L2 { background: var(--phase2); }
+  .balance-bar-segment.L3 { background: var(--phase3); }
+  .balance-status { font-size: 12px; padding: 6px 12px; border-radius: 20px; font-weight: 500; }
+  .balance-status.good { background: var(--on-light); color: var(--on); }
+  .balance-status.warning { background: var(--warn-light); color: var(--warn); }
+  .balance-status.bad { background: var(--trip-light); color: var(--trip); }
+  .rebalance-btn { background: var(--bg-card); border: 1px solid var(--border-light); color: var(--text-secondary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .rebalance-btn:hover { background: var(--on-light); border-color: var(--on); color: var(--on); }
+
+  .diff-group { background: var(--bg-card); border-radius: 20px; margin-bottom: 24px; border: 1px solid var(--border-light); overflow: hidden; box-shadow: var(--shadow-sm); }
+  .diff-header { background: var(--bg-secondary); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border-light); }
+  .diff-info { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .diff-name { color: var(--text-primary); font-family: 'Share Tech Mono', monospace; font-size: 14px; font-weight: bold; }
+  .diff-specs { color: var(--text-secondary); font-size: 11px; background: var(--bg-card); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border-light); }
+  .diff-phase-badge { font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-light); }
+  .diff-phase-badge.L1 { color: var(--phase1); border-color: var(--phase1); }
+  .diff-phase-badge.L2 { color: var(--phase2); border-color: var(--phase2); }
+  .diff-phase-badge.L3 { color: var(--phase3); border-color: var(--phase3); }
+  .diff-phase-badge.Tri { color: var(--phase-tri); border-color: var(--phase-tri); }
+  .diff-status { display: flex; align-items: center; gap: 12px; }
+  .diff-led { width: 12px; height: 12px; border-radius: 50%; background: var(--on); box-shadow: 0 0 0 2px var(--on-light); animation: pulse 1.5s ease infinite; }
+  .diff-led.tripped { background: var(--trip); box-shadow: 0 0 0 2px var(--trip-light); animation: none; }
+  .diff-test, .diff-reset { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-light); background: var(--bg-card); font-family: monospace; font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .diff-test { color: var(--warn); border-color: var(--warn); }
+  .diff-test:hover { background: var(--warn-light); transform: scale(1.02); }
+  .diff-reset { color: var(--on); border-color: var(--on); }
+  .diff-reset:hover { background: var(--on-light); transform: scale(1.02); }
+  .diff-reset:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .breakers-row { display: flex; flex-direction: row; gap: 8px; padding: 20px; background: var(--bg-secondary); align-items: flex-start; overflow-x: auto; min-height: 150px; }
+
+  .diff-module { width: var(--double-module-width); min-width: var(--double-module-width); height: var(--module-height); background: var(--bg-card); border: 2px solid var(--border-light); border-radius: 12px; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm); }
+  .diff-module:hover { transform: translateY(-2px); border-color: var(--on); box-shadow: var(--shadow-md); }
+  .diff-module.on { border-color: var(--on); background: var(--on-light); }
+  .diff-module.tripped { border-color: var(--trip); background: var(--trip-light); }
+  .diff-label { color: var(--text-primary); font-size: 10px; font-weight: bold; }
+  .diff-type { color: var(--text-secondary); font-size: 8px; }
+  .diff-led-mini { width: 8px; height: 8px; border-radius: 50%; background: var(--on); }
+  .diff-led-mini.tripped { background: var(--trip); }
+  .diff-test-mini { width: 26px; height: 26px; border-radius: 8px; background: var(--warn-light); color: var(--warn); font-size: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; margin-top: 4px; border: 1px solid var(--warn); }
+  .diff-test-mini:hover { background: var(--warn); color: white; transform: scale(1.05); }
+  .diff-phase-icon { font-size: 12px; font-weight: bold; }
+
+  .breaker { width: var(--module-width); min-width: var(--module-width); height: var(--module-height); background: var(--bg-card); border: 2px solid var(--border-light); border-radius: 12px; cursor: pointer; transition: all 0.2s; position: relative; display: inline-flex; flex-direction: column; align-items: center; box-shadow: var(--shadow-sm); }
+  .breaker:hover { transform: translateY(-2px); border-color: var(--on); box-shadow: var(--shadow-md); }
+  .breaker.on { border-color: var(--on); background: var(--on-light); }
+  .breaker.off { opacity: 0.65; background: var(--bg-secondary); }
+  .breaker.tripped { border-color: var(--trip); background: var(--trip-light); }
+  .breaker.disabled-by-diff { opacity: 0.4; filter: grayscale(0.1); cursor: not-allowed; }
+
+  .phase-badge { position: absolute; top: 6px; right: 6px; font-size: 8px; font-weight: bold; padding: 2px 6px; border-radius: 20px; background: var(--bg-secondary); border: 1px solid var(--border-light); }
+  .breaker.on .phase-badge.L1 { background: var(--phase1); color: white; border: none; }
+  .breaker.on .phase-badge.L2 { background: var(--phase2); color: white; border: none; }
+  .breaker.on .phase-badge.L3 { background: var(--phase3); color: white; border: none; }
+  .phase-badge.Tri { background: var(--phase-tri); color: white; border: none; }
+
+  .breaker-amp { font-family: 'Share Tech Mono', monospace; font-size: 16px; font-weight: bold; color: var(--text-primary); text-align: center; margin-top: 14px; }
+  .toggle-mini { width: 28px; height: 44px; background: var(--bg-secondary); border-radius: 8px; margin: 6px auto 0; position: relative; border: 1px solid var(--border-light); }
+  .toggle-mini-handle { position: absolute; width: 20px; height: 16px; background: linear-gradient(to bottom, var(--border-medium), var(--text-muted)); border-radius: 4px; left: 3px; transition: top 0.15s; }
+  .breaker.on .toggle-mini-handle { top: 3px; background: var(--on); }
+  .breaker.off .toggle-mini-handle { top: 24px; background: var(--text-muted); }
+  .breaker.tripped .toggle-mini-handle { top: 13px; background: var(--trip); }
+  .led-mini { width: 7px; height: 7px; border-radius: 50%; margin: 5px auto 0; }
+  .breaker.on .led-mini { background: var(--on); box-shadow: 0 0 0 2px var(--on-light); }
+  .breaker.off .led-mini { background: var(--text-muted); }
+  .breaker.tripped .led-mini { background: var(--trip); }
+  .breaker-name { font-size: 9px; font-weight: 500; color: var(--text-secondary); text-align: center; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 4px; }
+  .breaker.on .breaker-name { color: var(--text-primary); font-weight: 600; }
+
+  .status-bar { display: flex; gap: 20px; align-items: center; padding: 14px 20px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: 20px; margin-top: 20px; flex-wrap: wrap; }
+  .status-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+  .status-item .val { font-family: 'Share Tech Mono', monospace; font-size: 15px; color: var(--on); font-weight: bold; }
+  .status-item .val.warn { color: var(--warn); }
+  .status-item .val.critical { color: var(--trip); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--on); animation: pulse 1.5s ease infinite; }
+
+  .alerts { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto; }
+  .alert-item { padding: 12px 16px; border-radius: 12px; font-size: 12px; display: flex; align-items: center; gap: 10px; background: var(--trip-light); border: 1px solid var(--trip); color: var(--trip); animation: slideIn 0.3s ease; }
+
+  .action-row { display: flex; gap: 12px; margin-top: 20px; justify-content: flex-end; flex-wrap: wrap; }
+  .save-load-row { display: flex; gap: 12px; margin-top: 16px; justify-content: flex-start; flex-wrap: wrap; border-top: 1px solid var(--border-light); padding-top: 16px; }
+  .rail-guide { background: var(--border-light); height: 3px; margin: 12px 20px 8px; border-radius: 3px; }
+  .group-header-dims { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px; background: var(--bg-secondary); font-size: 10px; color: var(--text-muted); border-bottom: 1px solid var(--border-light); }
+
+  @media (max-width: 768px) {
+    .diff-info { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .diff-header { flex-direction: column; align-items: flex-start; }
+    .phase-indicators { flex-direction: column; }
+    .balance-bar { flex-direction: column; align-items: stretch; }
+    .breaker { width: 54px; min-width: 54px; height: 112px; }
+    .diff-module { width: 112px; min-width: 112px; height: 112px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><i class="fas fa-bolt"></i> TABLEAU ÉLECTRIQUE TRIPHASÉ</h1>
+  <p>Design gris #808080 • Sauvegarde et chargement de configuration</p>
+</div>
+
+<div class="main-container" id="mainContainer">
+  <div class="cabinet" id="cabinet">
+    <div class="phase-indicators">
+      <div class="phase L1"><div class="phase-label"><i class="fas fa-bolt"></i> PHASE L1</div><div class="phase-values"><span id="phase1-v">230.2</span>V • <span id="phase1-i">0</span>A</div></div>
+      <div class="phase L2"><div class="phase-label"><i class="fas fa-bolt"></i> PHASE L2</div><div class="phase-values"><span id="phase2-v">230.1</span>V • <span id="phase2-i">0</span>A</div></div>
+      <div class="phase L3"><div class="phase-label"><i class="fas fa-bolt"></i> PHASE L3</div><div class="phase-values"><span id="phase3-v">229.8</span>V • <span id="phase3-i">0</span>A</div></div>
+    </div>
+
+    <div class="panel-label">
+      <div class="brand"><i class="fas fa-industry"></i> SCHNEIDER ELECTRIC</div>
+      <div class="voltage" id="main-voltage">400V~</div>
+      <div class="info"><i class="fas fa-charging-station"></i> Puissance: <span id="total-power-display">0</span> kW</div>
+    </div>
+
+    <div class="balance-bar">
+      <div class="balance-title"><i class="fas fa-balance-scale"></i> ÉQUILIBRAGE DES PHASES</div>
+      <div class="balance-phases" id="balancePhases">
+        <div class="balance-phase"><span class="balance-phase-label L1">L1</span><span class="balance-value" id="balanceL1">0</span><span>kW</span></div>
+        <div class="balance-phase"><span class="balance-phase-label L2">L2</span><span class="balance-value" id="balanceL2">0</span><span>kW</span></div>
+        <div class="balance-phase"><span class="balance-phase-label L3">L3</span><span class="balance-value" id="balanceL3">0</span><span>kW</span></div>
+      </div>
+      <div class="balance-bar-graph" id="balanceGraph">
+        <div class="balance-bar-segment L1" style="width: 33%"></div>
+        <div class="balance-bar-segment L2" style="width: 33%"></div>
+        <div class="balance-bar-segment L3" style="width: 34%"></div>
+      </div>
+      <div class="balance-status good" id="balanceStatus">Équilibré</div>
+      <button class="rebalance-btn" onclick="rebalancePhases()"><i class="fas fa-sync-alt"></i> RÉÉQUILIBRER</button>
+    </div>
+
+    <div class="busbar"></div>
+    <div id="diff-groups-container"></div>
+
+    <div class="alerts" id="alerts"></div>
+
+    <div class="status-bar">
+      <div class="status-item"><div class="status-dot"></div><span><i class="fas fa-plug"></i> RÉSEAU</span><span class="val" id="voltage-val">400V</span></div>
+      <div class="status-item"><span><i class="fas fa-chart-line"></i> PUISSANCE</span><span class="val" id="total-power-status">—</span></div>
+      <div class="status-item"><span><i class="fas fa-toggle-on"></i> ON</span><span class="val" id="count-on">—</span></div>
+      <div class="status-item"><span><i class="fas fa-shield-alt"></i> DIFF</span><span class="val" id="active-diffs">0</span></div>
+      <div class="status-item"><span><i class="fas fa-balance-scale"></i> DÉSÉQUILIBRE</span><span class="val" id="unbalance">0%</span></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn" onclick="allOn()"><i class="fas fa-sync-alt"></i> TOUT RÉTABLIR</button>
+      <button class="btn" onclick="allOff()"><i class="fas fa-power-off"></i> TOUT COUPER</button>
+      <button class="btn btn-danger" onclick="simulateRandomTrip()"><i class="fas fa-bolt"></i> SIMULER DÉFAUT</button>
+      <button class="btn btn-warning" onclick="testAllDiffs()"><i class="fas fa-vial"></i> TEST TOUS DIFF</button>
+    </div>
+  </div>
+
+  <div class="edit-panel" id="editPanel">
+    <div class="edit-header" onclick="toggleEditPanel()">
+      <h3><i class="fas fa-sliders-h"></i> CONFIGURATION</h3>
+      <button class="toggle-edit-btn" id="toggleEditBtn"><i class="fas fa-chevron-up"></i></button>
+    </div>
+    <div class="edit-content" id="editContent">
+      <div class="edit-tabs">
+        <button class="edit-tab active" data-tab="circuits" onclick="switchTab('circuits')"><i class="fas fa-microchip"></i> CIRCUITS</button>
+        <button class="edit-tab" data-tab="diffs" onclick="switchTab('diffs')"><i class="fas fa-shield-alt"></i> DIFFÉRENTIELS</button>
+      </div>
+
+      <div id="tab-circuits" class="tab-content active">
+        <div class="circuit-list" id="circuit-list"></div>
+        <div class="form-group"><label><i class="fas fa-tag"></i> NOM</label><input type="text" id="edit-name" placeholder="Ex: Salon, Cuisine..."></div>
+        <div class="form-group"><label><i class="fas fa-bolt"></i> PHASE</label><select id="edit-phase"><option value="L1">Phase L1 (Bleu ciel)</option><option value="L2">Phase L2 (Vert)</option><option value="L3">Phase L3 (Orange)</option><option value="Tri">Triphasé (Violet)</option></select></div>
+        <div class="form-group"><label><i class="fas fa-gauge-high"></i> CALIBRE</label><select id="edit-amp"><option value="10">10A - 2.3kW</option><option value="16">16A - 3.7kW</option><option value="20">20A - 4.6kW</option><option value="32">32A - 7.4kW</option><option value="40">40A - 9.2kW</option></select></div>
+        <div class="form-group"><label><i class="fas fa-charging-station"></i> PUISSANCE (kW)</label><input type="number" id="edit-load" step="0.1"></div>
+        <div class="form-group"><label><i class="fas fa-shield-alt"></i> GROUPE DIFF</label><select id="edit-diff-group"><option value="group1">Groupe 1 - L1 (Bleu ciel)</option><option value="group2">Groupe 2 - L2 (Vert)</option><option value="group3">Groupe 3 - L3 (Orange)</option><option value="group4">Groupe 4 - Triphasé (Violet)</option></select></div>
+        <div class="btn-group"><button class="btn btn-primary" onclick="updateCircuit()"><i class="fas fa-save"></i> SAUVEGARDER</button><button class="btn btn-danger" onclick="deleteCircuit()"><i class="fas fa-trash"></i> SUPPRIMER</button></div>
+        <div class="btn-group"><button class="btn" onclick="addNewCircuit()"><i class="fas fa-plus"></i> NOUVEAU</button><button class="btn btn-warning" onclick="resetAllCircuits()"><i class="fas fa-undo-alt"></i> RÉINITIALISER</button></div>
+      </div>
+
+      <div id="tab-diffs" class="tab-content">
+        <div class="diff-list" id="diff-list"></div>
+        <div class="form-group"><label><i class="fas fa-microchip"></i> TYPE</label><select id="edit-diff-type"><option value="Type AC">Type AC (standard)</option><option value="Type A">Type A (électronique)</option><option value="Type F">Type F (variables)</option><option value="Type B">Type B (onduleurs)</option></select></div>
+        <div class="form-group"><label><i class="fas fa-bolt"></i> COURANT DIFF (IΔn)</label><select id="edit-diff-current"><option value="10mA">10mA (haute sensibilité)</option><option value="30mA">30mA (habitation)</option><option value="100mA">100mA (incendie)</option><option value="300mA">300mA (sélectif)</option><option value="500mA">500mA (industriel)</option></select></div>
+        <div class="form-group"><label><i class="fas fa-gauge-high"></i> CALIBRE (A)</label><select id="edit-diff-amp"><option value="25">25A</option><option value="40">40A</option><option value="63">63A</option><option value="80">80A</option><option value="100">100A</option></select></div>
+        <div class="btn-group"><button class="btn btn-primary" onclick="updateDiff()"><i class="fas fa-save"></i> SAUVEGARDER</button><button class="btn btn-warning" onclick="resetDiffSettings()"><i class="fas fa-undo-alt"></i> RÉINITIALISER</button></div>
+      </div>
+
+      <!-- Section Sauvegarde et Chargement -->
+      <div class="save-load-row">
+        <button class="btn btn-save" onclick="saveConfiguration()"><i class="fas fa-download"></i> SAUVEGARDER</button>
+        <button class="btn btn-load" onclick="loadConfiguration()"><i class="fas fa-upload"></i> CHARGER</button>
+        <input type="file" id="fileInput" style="display: none;" accept=".json" onchange="handleFileUpload(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="floating-edit-btn" id="floatingEditBtn" onclick="toggleEditPanel()"><i class="fas fa-edit"></i></button>
+
+<script>
+// Groupes différentiels avec phase cohérente
+const diffGroups = {
+  group1: { name: "Groupe 1 - Éclairage & Prises", phase: "L1", type: "Type AC", current: "30mA", amp: 40, tripped: false, circuits: [] },
+  group2: { name: "Groupe 2 - Circuits Spécialisés", phase: "L2", type: "Type A", current: "30mA", amp: 63, tripped: false, circuits: [] },
+  group3: { name: "Groupe 3 - Équipements", phase: "L3", type: "Type A", current: "30mA", amp: 63, tripped: false, circuits: [] },
+  group4: { name: "Groupe 4 - Triphasé", phase: "Tri", type: "Type A", current: "30mA", amp: 63, tripped: false, circuits: [] }
+};
+
+// Circuits
+let circuits = [
+  { id: "b1", name: "Salon", phase: "L1", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group1" },
+  { id: "b2", name: "Cuisine", phase: "L2", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group2" },
+  { id: "b3", name: "Chambres", phase: "L3", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group3" },
+  { id: "b4", name: "SdB", phase: "L1", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group1" },
+  { id: "b5", name: "Extérieur", phase: "L2", amp: 10, load: 2.3, on: false, tripped: false, diffGroup: "group2" },
+  { id: "b6", name: "Bureau", phase: "L3", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group3" },
+  { id: "b7", name: "Couloir", phase: "L1", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group1" },
+  { id: "b8", name: "Buanderie", phase: "L2", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group2" },
+  { id: "b9", name: "Four", phase: "L3", amp: 32, load: 7.4, on: true, tripped: false, diffGroup: "group3" },
+  { id: "b10", name: "Lave-linge", phase: "L1", amp: 20, load: 4.6, on: true, tripped: false, diffGroup: "group1" },
+  { id: "b11", name: "LV", phase: "L2", amp: 20, load: 4.6, on: true, tripped: false, diffGroup: "group2" },
+  { id: "b12", name: "Sèche-linge", phase: "L3", amp: 20, load: 4.6, on: true, tripped: false, diffGroup: "group3" },
+  { id: "b13", name: "Micro-ondes", phase: "L1", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group1" },
+  { id: "b14", name: "Hotte", phase: "L2", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group2" },
+  { id: "b15", name: "Réfrigérateur", phase: "L3", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group3" },
+  { id: "b16", name: "Congélateur", phase: "L1", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group1" },
+  { id: "b17", name: "Chauffe-eau", phase: "Tri", amp: 32, load: 7.4, on: true, tripped: false, diffGroup: "group4" },
+  { id: "b18", name: "Climatisation", phase: "Tri", amp: 32, load: 7.4, on: true, tripped: false, diffGroup: "group4" },
+  { id: "b19", name: "VMC", phase: "L2", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group2" },
+  { id: "b20", name: "PAC", phase: "Tri", amp: 40, load: 9.2, on: true, tripped: false, diffGroup: "group4" },
+  { id: "b21", name: "IRVE", phase: "Tri", amp: 40, load: 9.2, on: true, tripped: false, diffGroup: "group4" },
+  { id: "b22", name: "Spa", phase: "Tri", amp: 32, load: 7.4, on: false, tripped: false, diffGroup: "group4" }
+];
+
+let selectedCircuitId = null, selectedDiffId = null, alertIds = {}, isEditPanelVisible = true, currentTab = "circuits";
+
+// ==================== FONCTIONS DE SAUVEGARDE ====================
+
+function saveConfiguration() {
+  // Créer un objet de configuration complet
+  const config = {
+    version: "1.0",
+    date: new Date().toISOString(),
+    circuits: circuits.map(c => ({
+      id: c.id,
+      name: c.name,
+      phase: c.phase,
+      amp: c.amp,
+      load: c.load,
+      on: c.on,
+      tripped: c.tripped,
+      diffGroup: c.diffGroup
+    })),
+    diffGroups: {
+      group1: { type: diffGroups.group1.type, current: diffGroups.group1.current, amp: diffGroups.group1.amp, tripped: diffGroups.group1.tripped },
+      group2: { type: diffGroups.group2.type, current: diffGroups.group2.current, amp: diffGroups.group2.amp, tripped: diffGroups.group2.tripped },
+      group3: { type: diffGroups.group3.type, current: diffGroups.group3.current, amp: diffGroups.group3.amp, tripped: diffGroups.group3.tripped },
+      group4: { type: diffGroups.group4.type, current: diffGroups.group4.current, amp: diffGroups.group4.amp, tripped: diffGroups.group4.tripped }
+    }
+  };
+  
+  // Convertir en JSON
+  const jsonStr = JSON.stringify(config, null, 2);
+  
+  // Créer un blob et télécharger
+  const blob = new Blob([jsonStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `tableau_electrique_config_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  
+  addAlert('info', '✅ Configuration sauvegardée avec succès !', 'save-ok');
+  setTimeout(() => removeAlert('save-ok'), 3000);
+}
+
+function loadConfiguration() {
+  // Déclencher le sélecteur de fichier
+  document.getElementById('fileInput').click();
+}
+
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const config = JSON.parse(e.target.result);
+      
+      // Vérifier la version
+      if (!config.version || !config.circuits || !config.diffGroups) {
+        throw new Error("Format de fichier invalide");
+      }
+      
+      // Restaurer les circuits
+      if (config.circuits && Array.isArray(config.circuits)) {
+        circuits = config.circuits.map(c => ({
+          ...c,
+          tripped: c.tripped || false,
+          on: c.on !== undefined ? c.on : true
+        }));
+      }
+      
+      // Restaurer les groupes différentiels
+      if (config.diffGroups) {
+        if (config.diffGroups.group1) {
+          diffGroups.group1.type = config.diffGroups.group1.type || diffGroups.group1.type;
+          diffGroups.group1.current = config.diffGroups.group1.current || diffGroups.group1.current;
+          diffGroups.group1.amp = config.diffGroups.group1.amp || diffGroups.group1.amp;
+          diffGroups.group1.tripped = config.diffGroups.group1.tripped || false;
+        }
+        if (config.diffGroups.group2) {
+          diffGroups.group2.type = config.diffGroups.group2.type || diffGroups.group2.type;
+          diffGroups.group2.current = config.diffGroups.group2.current || diffGroups.group2.current;
+          diffGroups.group2.amp = config.diffGroups.group2.amp || diffGroups.group2.amp;
+          diffGroups.group2.tripped = config.diffGroups.group2.tripped || false;
+        }
+        if (config.diffGroups.group3) {
+          diffGroups.group3.type = config.diffGroups.group3.type || diffGroups.group3.type;
+          diffGroups.group3.current = config.diffGroups.group3.current || diffGroups.group3.current;
+          diffGroups.group3.amp = config.diffGroups.group3.amp || diffGroups.group3.amp;
+          diffGroups.group3.tripped = config.diffGroups.group3.tripped || false;
+        }
+        if (config.diffGroups.group4) {
+          diffGroups.group4.type = config.diffGroups.group4.type || diffGroups.group4.type;
+          diffGroups.group4.current = config.diffGroups.group4.current || diffGroups.group4.current;
+          diffGroups.group4.amp = config.diffGroups.group4.amp || diffGroups.group4.amp;
+          diffGroups.group4.tripped = config.diffGroups.group4.tripped || false;
+        }
+      }
+      
+      // Réinitialiser les sélections
+      selectedCircuitId = circuits[0]?.id || null;
+      if (selectedCircuitId) selectCircuit(selectedCircuitId);
+      
+      // Rafraîchir l'affichage
+      renderDiffGroups();
+      renderCircuitList();
+      renderDiffList();
+      updateBalanceBar();
+      updateStatus();
+      
+      addAlert('info', `✅ Configuration chargée avec succès ! ${circuits.length} circuits restaurés.`, 'load-ok');
+      setTimeout(() => removeAlert('load-ok'), 3000);
+      
+    } catch (error) {
+      console.error(error);
+      addAlert('trip', '❌ Erreur lors du chargement : fichier invalide', 'load-error');
+      setTimeout(() => removeAlert('load-error'), 3000);
+    }
+  };
+  reader.readAsText(file);
+  
+  // Réinitialiser l'input file
+  event.target.value = '';
+}
+
+// ==================== FONCTIONS EXISTANTES ====================
+
+function calculatePhaseLoads() {
+  let loads = { L1: 0, L2: 0, L3: 0 };
+  circuits.forEach(c => {
+    const groupTripped = diffGroups[c.diffGroup]?.tripped || false;
+    if (c.on && !c.tripped && !groupTripped) {
+      if (c.phase === "Tri") { loads.L1 += c.load / 3; loads.L2 += c.load / 3; loads.L3 += c.load / 3; }
+      else if (c.phase === "L1") loads.L1 += c.load;
+      else if (c.phase === "L2") loads.L2 += c.load;
+      else if (c.phase === "L3") loads.L3 += c.load;
+    }
+  });
+  return loads;
+}
+
+function updateBalanceBar() {
+  const loads = calculatePhaseLoads();
+  const total = loads.L1 + loads.L2 + loads.L3;
+  document.getElementById('balanceL1').textContent = loads.L1.toFixed(1);
+  document.getElementById('balanceL2').textContent = loads.L2.toFixed(1);
+  document.getElementById('balanceL3').textContent = loads.L3.toFixed(1);
+  const p1 = total > 0 ? (loads.L1 / total * 100) : 33.33;
+  const p2 = total > 0 ? (loads.L2 / total * 100) : 33.33;
+  const p3 = total > 0 ? (loads.L3 / total * 100) : 33.33;
+  document.getElementById('balanceGraph').innerHTML = `<div class="balance-bar-segment L1" style="width: ${p1}%"></div><div class="balance-bar-segment L2" style="width: ${p2}%"></div><div class="balance-bar-segment L3" style="width: ${p3}%"></div>`;
+  const maxLoad = Math.max(loads.L1, loads.L2, loads.L3);
+  const minLoad = Math.min(loads.L1, loads.L2, loads.L3);
+  const unbalance = maxLoad > 0 ? ((maxLoad - minLoad) / maxLoad * 100) : 0;
+  const statusEl = document.getElementById('balanceStatus');
+  if (unbalance < 10) { statusEl.className = 'balance-status good'; statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Équilibré'; }
+  else if (unbalance < 25) { statusEl.className = 'balance-status warning'; statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Déséquilibre modéré'; }
+  else { statusEl.className = 'balance-status bad'; statusEl.innerHTML = '<i class="fas fa-times-circle"></i> Déséquilibre critique'; }
+  return unbalance;
+}
+
+function rebalancePhases() {
+  const singlePhaseCircuits = circuits.filter(c => c.phase !== "Tri" && c.diffGroup !== "group4");
+  const sorted = [...singlePhaseCircuits].sort((a, b) => b.load - a.load);
+  let loads = { L1: 0, L2: 0, L3: 0 };
+  sorted.forEach(c => {
+    let minPhase = "L1", minLoad = loads.L1;
+    if (loads.L2 < minLoad) { minLoad = loads.L2; minPhase = "L2"; }
+    if (loads.L3 < minLoad) { minLoad = loads.L3; minPhase = "L3"; }
+    c.phase = minPhase;
+    loads[minPhase] += c.load;
+    if (minPhase === "L1") c.diffGroup = "group1";
+    else if (minPhase === "L2") c.diffGroup = "group2";
+    else if (minPhase === "L3") c.diffGroup = "group3";
+  });
+  renderDiffGroups(); renderCircuitList(); updateBalanceBar(); updateStatus();
+  addAlert('info', '⚡ Rééquilibrage automatique effectué', 'rebalance');
+  setTimeout(() => removeAlert('rebalance'), 3000);
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.edit-tab').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if (tab === "circuits") { renderCircuitList(); if (circuits[0] && !selectedCircuitId) selectCircuit(circuits[0].id); }
+  else { renderDiffList(); if (!selectedDiffId) selectDiff("group1"); }
+}
+
+function renderDiffList() {
+  const container = document.getElementById('diff-list');
+  container.innerHTML = Object.entries(diffGroups).map(([id, g]) => `<div class="diff-item ${selectedDiffId === id ? 'selected' : ''}" onclick="selectDiff('${id}')"><div class="diff-header"><span class="diff-name"><i class="fas fa-shield-alt"></i> ${g.name}</span><span class="diff-badge ${g.tripped ? 'tripped' : ''}">${g.tripped ? 'DÉCLENCHÉ' : 'ACTIF'}</span></div><div class="diff-details"><span>${g.type}</span><span>${g.current}</span><span>${g.amp}A</span><span>Phase ${g.phase}</span><span>${g.circuits.length} circuits</span></div></div>`).join('');
+}
+
+function selectDiff(id) { selectedDiffId = id; const g = diffGroups[id]; if(g){ document.getElementById('edit-diff-type').value = g.type; document.getElementById('edit-diff-current').value = g.current; document.getElementById('edit-diff-amp').value = g.amp; } renderDiffList(); }
+
+function updateDiff() { if(!selectedDiffId) return; const g = diffGroups[selectedDiffId]; g.type = document.getElementById('edit-diff-type').value; g.current = document.getElementById('edit-diff-current').value; g.amp = parseInt(document.getElementById('edit-diff-amp').value); renderDiffGroups(); renderDiffList(); addAlert('info', `✅ ${g.name} modifié`, 'diff-update'); setTimeout(()=>removeAlert('diff-update'),1500); }
+
+function resetDiffSettings() { 
+  diffGroups.group1 = {...diffGroups.group1, type:"Type AC", current:"30mA", amp:40, tripped:false}; 
+  diffGroups.group2 = {...diffGroups.group2, type:"Type A", current:"30mA", amp:63, tripped:false}; 
+  diffGroups.group3 = {...diffGroups.group3, type:"Type A", current:"30mA", amp:63, tripped:false}; 
+  diffGroups.group4 = {...diffGroups.group4, type:"Type A", current:"30mA", amp:63, tripped:false}; 
+  selectedDiffId="group1"; renderDiffGroups(); renderDiffList(); selectDiff("group1"); addAlert('info','✅ Paramètres différentiels réinitialisés','diff-reset'); setTimeout(()=>removeAlert('diff-reset'),1500); 
+}
+
+function getPowerFromAmp(amp, phase) { return phase==="Tri" ? parseFloat((amp*400*1.732/1000).toFixed(1)) : parseFloat((amp*230/1000).toFixed(1)); }
+
+function updateGroups() { Object.keys(diffGroups).forEach(g => diffGroups[g].circuits = []); circuits.forEach(c => { if (diffGroups[c.diffGroup]) diffGroups[c.diffGroup].circuits.push(c); }); }
+
+function renderDiffGroups() {
+  updateGroups();
+  const container = document.getElementById('diff-groups-container');
+  let html = '';
+  for (const [groupId, group] of Object.entries(diffGroups)) {
+    const isTripped = group.tripped;
+    const phaseClass = group.phase === "Tri" ? "Tri" : group.phase;
+    const phaseColor = group.phase === "L1" ? "#38bdf8" : group.phase === "L2" ? "#4ade80" : group.phase === "L3" ? "#f97316" : "#a855f7";
+    html += `<div class="diff-group"><div class="diff-header"><div class="diff-info"><div class="diff-name"><i class="fas fa-shield-alt"></i> ${group.name}</div><div class="diff-specs">${group.type} • ${group.current} • ${group.amp}A</div><div class="diff-phase-badge ${phaseClass}" style="color: ${phaseColor}; border-color: ${phaseColor}"><i class="fas fa-${group.phase === 'Tri' ? 'cube' : 'bolt'}"></i> Phase ${group.phase}</div></div><div class="diff-status"><div class="diff-led ${isTripped ? 'tripped' : ''}"></div><div class="diff-buttons"><button class="diff-test" onclick="event.stopPropagation();testDiffGroup('${groupId}')"><i class="fas fa-vial"></i> TEST</button><button class="diff-reset" onclick="event.stopPropagation();resetDiffGroup('${groupId}')" ${isTripped ? '' : 'disabled'}><i class="fas fa-sync-alt"></i> RÉARMER</button></div></div></div><div class="group-header-dims"><span><i class="fas fa-arrow-right"></i> Protège ${group.circuits.length} circuits sur phase ${group.phase}</span><span><i class="fas fa-shield-alt"></i> ${group.current}</span></div><div class="breakers-row"><div class="diff-module ${isTripped ? 'tripped' : 'on'}" onclick="event.stopPropagation();${isTripped ? `resetDiffGroup('${groupId}')` : `testDiffGroup('${groupId}')`}"><span class="diff-label"><i class="fas fa-shield-alt"></i> DIFF</span><span class="diff-type">${group.current}</span><div class="diff-phase-icon" style="color: ${phaseColor}">${group.phase}</div><div class="diff-led-mini ${isTripped ? 'tripped' : ''}"></div><div class="diff-test-mini" onclick="event.stopPropagation();testDiffGroup('${groupId}')">T</div></div>${group.circuits.map(c => renderBreakerCard(c, isTripped)).join('')}</div><div class="rail-guide"></div></div>`;
+  }
+  container.innerHTML = html;
+  circuits.forEach(c => { const el = document.getElementById(c.id); if (el) { el.onclick = (e) => { if (!e.target.classList || (!e.target.classList.contains('diff-test-mini') && !e.target.classList.contains('diff-test') && !e.target.classList.contains('diff-reset'))) { toggleBreaker(c.id); } }; } });
+}
+
+function renderBreakerCard(c, groupTripped) {
+  const isDisabled = groupTripped || c.tripped;
+  const statusClass = c.tripped ? 'tripped' : (c.on ? 'on' : 'off');
+  const finalClass = isDisabled ? `${statusClass} disabled-by-diff` : statusClass;
+  const phaseColor = c.phase === "L1" ? "#38bdf8" : c.phase === "L2" ? "#4ade80" : c.phase === "L3" ? "#f97316" : "#a855f7";
+  return `<div class="breaker ${finalClass}" id="${c.id}" title="${c.name} - ${c.amp}A - ${c.load}kW - Phase ${c.phase}"><div class="phase-badge ${c.phase === "Tri" ? 'Tri' : c.phase}" style="background: ${phaseColor}; color: white; border: none;">${c.phase === "Tri" ? "3~" : c.phase}</div><div class="breaker-amp">${c.amp}A</div><div class="toggle-mini"><div class="toggle-mini-handle"></div></div><div class="led-mini"></div><div class="breaker-name">${c.name}</div></div>`;
+}
+
+function renderCircuitList() {
+  const container = document.getElementById('circuit-list');
+  container.innerHTML = circuits.map(c => { const group = diffGroups[c.diffGroup]; const isTrippedByDiff = group?.tripped; return `<div class="circuit-item ${selectedCircuitId === c.id ? 'selected' : ''}" onclick="selectCircuit('${c.id}')"><div class="circuit-header"><span class="circuit-name"><i class="fas fa-microchip"></i> ${c.name}</span><span class="circuit-phase ${c.phase === "Tri" ? 'Tri' : c.phase}">${c.phase === "Tri" ? "3~" : c.phase}</span></div><div class="circuit-details"><span><i class="fas fa-gauge-high"></i> ${c.amp}A</span><span><i class="fas fa-charging-station"></i> ${c.load} kW</span><span>${c.on && !isTrippedByDiff ? '<i class="fas fa-toggle-on" style="color:var(--on)"></i> ON' : (isTrippedByDiff ? '<i class="fas fa-ban" style="color:var(--trip)"></i> DIFF' : '<i class="fas fa-toggle-off"></i> OFF')}</span><span><i class="fas fa-shield-alt"></i> ${group?.name?.split(' - ')[0] || c.diffGroup}</span></div></div>`; }).join('');
+}
+
+function selectCircuit(id) { selectedCircuitId = id; const c = circuits.find(c=>c.id===id); if(c){ document.getElementById('edit-name').value = c.name; document.getElementById('edit-phase').value = c.phase; document.getElementById('edit-amp').value = c.amp; document.getElementById('edit-load').value = c.load; document.getElementById('edit-diff-group').value = c.diffGroup; } renderCircuitList(); }
+
+function updateCircuit() { if(!selectedCircuitId) return; const c = circuits.find(c=>c.id===selectedCircuitId); if(c){ c.name = document.getElementById('edit-name').value || c.name; c.phase = document.getElementById('edit-phase').value; c.amp = parseInt(document.getElementById('edit-amp').value); c.diffGroup = document.getElementById('edit-diff-group').value; let newLoad = parseFloat(document.getElementById('edit-load').value); const expected = getPowerFromAmp(c.amp, c.phase); c.load = (isNaN(newLoad)||newLoad<=0||Math.abs(newLoad-expected)>0.5) ? expected : newLoad; renderDiffGroups(); renderCircuitList(); updateBalanceBar(); updateStatus(); } }
+
+function deleteCircuit() { if(!selectedCircuitId) return; if(circuits.length<=1){alert('Il doit rester au moins un circuit'); return;} circuits = circuits.filter(c=>c.id!==selectedCircuitId); selectedCircuitId = circuits[0]?.id||null; if(selectedCircuitId) selectCircuit(selectedCircuitId); renderDiffGroups(); renderCircuitList(); updateBalanceBar(); updateStatus(); }
+
+function addNewCircuit() { const newId='c'+Date.now(); circuits.push({id:newId, name:`Circuit ${circuits.length+1}`, phase:"L1", amp:16, load:3.7, on:true, tripped:false, diffGroup:"group1"}); selectedCircuitId=newId; selectCircuit(newId); renderDiffGroups(); renderCircuitList(); updateBalanceBar(); updateStatus(); }
+
+function resetAllCircuits() {
+  circuits = [
+    { id: "b1", name: "Salon", phase: "L1", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group1" },
+    { id: "b2", name: "Cuisine", phase: "L2", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group2" },
+    { id: "b3", name: "Chambres", phase: "L3", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group3" },
+    { id: "b4", name: "SdB", phase: "L1", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group1" },
+    { id: "b5", name: "Extérieur", phase: "L2", amp: 10, load: 2.3, on: false, tripped: false, diffGroup: "group2" },
+    { id: "b6", name: "Bureau", phase: "L3", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group3" },
+    { id: "b7", name: "Couloir", phase: "L1", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group1" },
+    { id: "b8", name: "Buanderie", phase: "L2", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group2" },
+    { id: "b9", name: "Four", phase: "L3", amp: 32, load: 7.4, on: true, tripped: false, diffGroup: "group3" },
+    { id: "b10", name: "Lave-linge", phase: "L1", amp: 20, load: 4.6, on: true, tripped: false, diffGroup: "group1" },
+    { id: "b11", name: "LV", phase: "L2", amp: 20, load: 4.6, on: true, tripped: false, diffGroup: "group2" },
+    { id: "b12", name: "Sèche-linge", phase: "L3", amp: 20, load: 4.6, on: true, tripped: false, diffGroup: "group3" },
+    { id: "b13", name: "Micro-ondes", phase: "L1", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group1" },
+    { id: "b14", name: "Hotte", phase: "L2", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group2" },
+    { id: "b15", name: "Réfrigérateur", phase: "L3", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group3" },
+    { id: "b16", name: "Congélateur", phase: "L1", amp: 16, load: 3.7, on: true, tripped: false, diffGroup: "group1" },
+    { id: "b17", name: "Chauffe-eau", phase: "Tri", amp: 32, load: 7.4, on: true, tripped: false, diffGroup: "group4" },
+    { id: "b18", name: "Climatisation", phase: "Tri", amp: 32, load: 7.4, on: true, tripped: false, diffGroup: "group4" },
+    { id: "b19", name: "VMC", phase: "L2", amp: 10, load: 2.3, on: true, tripped: false, diffGroup: "group2" },
+    { id: "b20", name: "PAC", phase: "Tri", amp: 40, load: 9.2, on: true, tripped: false, diffGroup: "group4" },
+    { id: "b21", name: "IRVE", phase: "Tri", amp: 40, load: 9.2, on: true, tripped: false, diffGroup: "group4" },
+    { id: "b22", name: "Spa", phase: "Tri", amp: 32, load: 7.4, on: false, tripped: false, diffGroup: "group4" }
+  ];
+  Object.keys(diffGroups).forEach(g => { diffGroups[g].tripped = false; });
+  selectedCircuitId = circuits[0]?.id || null;
+  if (selectedCircuitId) selectCircuit(selectedCircuitId);
+  renderDiffGroups(); renderCircuitList(); updateBalanceBar(); updateStatus(); document.getElementById('alerts').innerHTML = ''; alertIds = {};
+}
+
+function toggleBreaker(id) {
+  const c = circuits.find(c => c.id === id);
+  const group = diffGroups[c.diffGroup];
+  if (group.tripped) { addAlert('trip', `⚠️ Différentiel ${group.name} déclenché`, id); return; }
+  if (c.tripped) { c.tripped = false; c.on = true; removeAlert(id); } 
+  else { c.on = !c.on; }
+  renderDiffGroups(); updateBalanceBar(); updateStatus();
+}
+
+function testDiffGroup(groupId) {
+  const group = diffGroups[groupId];
+  if (group.tripped) { addAlert('warn', `⚠️ Différentiel déjà déclenché`, groupId + '-test'); setTimeout(() => removeAlert(groupId + '-test'), 1500); return; }
+  group.tripped = true;
+  group.circuits.forEach(c => { c.on = false; c.tripped = true; });
+  addAlert('trip', `🔴 TEST - ${group.name} déclenché - ${group.circuits.length} circuits coupés`, groupId);
+  renderDiffGroups(); updateBalanceBar(); updateStatus();
+}
+
+function resetDiffGroup(groupId) {
+  const group = diffGroups[groupId];
+  if (!group.tripped) return;
+  group.tripped = false;
+  group.circuits.forEach(c => { c.tripped = false; c.on = true; });
+  addAlert('info', `✅ ${group.name} réarmé - ${group.circuits.length} circuits rétablis`, groupId + '-reset');
+  setTimeout(() => removeAlert(groupId + '-reset'), 2000);
+  renderDiffGroups(); updateBalanceBar(); updateStatus();
+}
+
+function testAllDiffs() {
+  Object.keys(diffGroups).forEach(groupId => { const group = diffGroups[groupId]; if (!group.tripped) { group.tripped = true; group.circuits.forEach(c => { c.on = false; c.tripped = true; }); } });
+  addAlert('trip', `🔘 TEST GÉNÉRAL - Tous les différentiels déclenchés`, 'all-test');
+  renderDiffGroups(); updateBalanceBar(); updateStatus();
+  setTimeout(() => {
+    Object.keys(diffGroups).forEach(groupId => { const group = diffGroups[groupId]; if (group.tripped) { group.tripped = false; group.circuits.forEach(c => { c.tripped = false; c.on = true; }); } });
+    renderDiffGroups(); updateBalanceBar(); updateStatus();
+    addAlert('info', `✅ Tous les différentiels réarmés`, 'all-reset');
+    setTimeout(() => removeAlert('all-reset'), 2000);
+    removeAlert('all-test');
+  }, 5000);
+}
+
+function updateStatus() {
+  let totalPower = 0, onCount = 0, activeDiffs = 0;
+  const loads = calculatePhaseLoads();
+  circuits.forEach(c => { const groupTripped = diffGroups[c.diffGroup]?.tripped || false; if (c.on && !c.tripped && !groupTripped) { totalPower += c.load; onCount++; } });
+  activeDiffs = Object.values(diffGroups).filter(g => g.tripped).length;
+  document.getElementById('total-power-display').textContent = totalPower.toFixed(1);
+  document.getElementById('total-power-status').textContent = totalPower.toFixed(1) + ' kW';
+  document.getElementById('count-on').textContent = onCount + ' / ' + circuits.length;
+  document.getElementById('active-diffs').textContent = activeDiffs + ' / 4';
+  const voltage = 230;
+  document.getElementById('phase1-i').textContent = (loads.L1 / voltage * 1000).toFixed(1);
+  document.getElementById('phase2-i').textContent = (loads.L2 / voltage * 1000).toFixed(1);
+  document.getElementById('phase3-i').textContent = (loads.L3 / voltage * 1000).toFixed(1);
+  const maxLoad = Math.max(loads.L1, loads.L2, loads.L3);
+  const minLoad = Math.min(loads.L1, loads.L2, loads.L3);
+  const unbalance = maxLoad > 0 ? ((maxLoad - minLoad) / maxLoad * 100) : 0;
+  const ue = document.getElementById('unbalance');
+  ue.textContent = unbalance.toFixed(1) + '%';
+  ue.className = 'val ' + (unbalance > 30 ? 'critical' : (unbalance > 15 ? 'warn' : ''));
+}
+
+function addAlert(type, msg, key) { if (alertIds[key]) return; const zone = document.getElementById('alerts'); const div = document.createElement('div'); div.className = 'alert-item'; div.id = 'alert-' + key; const icon = type === 'trip' ? '🔴' : (type === 'warn' ? '⚠️' : 'ℹ️'); div.innerHTML = `<span>${icon}</span><span>${msg}</span><span class="alert-dismiss" onclick="dismissAlert('${key}')" style="margin-left:auto;cursor:pointer;"><i class="fas fa-times"></i></span>`; zone.appendChild(div); alertIds[key] = true; }
+function removeAlert(key) { const el = document.getElementById('alert-' + key); if (el) el.remove(); delete alertIds[key]; }
+function dismissAlert(key) { removeAlert(key); }
+function simulateRandomTrip() { const activeGroups = Object.entries(diffGroups).filter(([id, g]) => !g.tripped); if (activeGroups.length === 0) return; const [groupId, group] = activeGroups[Math.floor(Math.random() * activeGroups.length)]; group.tripped = true; group.circuits.forEach(c => { c.on = false; c.tripped = true; }); addAlert('trip', `⚡ Déclenchement - ${group.name} - ${group.circuits.length} circuits coupés`, groupId); renderDiffGroups(); updateBalanceBar(); updateStatus(); }
+function allOn() { Object.keys(diffGroups).forEach(g => { diffGroups[g].tripped = false; }); circuits.forEach(c => { c.on = true; c.tripped = false; }); renderDiffGroups(); updateBalanceBar(); updateStatus(); document.getElementById('alerts').innerHTML = ''; alertIds = {}; }
+function allOff() { circuits.forEach(c => { c.on = false; c.tripped = false; }); renderDiffGroups(); updateBalanceBar(); updateStatus(); }
+function toggleEditPanel() { const ec = document.getElementById('editContent'), ep = document.getElementById('editPanel'), cab = document.getElementById('cabinet'), fb = document.getElementById('floatingEditBtn'), tb = document.getElementById('toggleEditBtn'); isEditPanelVisible = !isEditPanelVisible; if (isEditPanelVisible) { ec.classList.remove('collapsed'); ep.classList.remove('hidden'); cab.classList.remove('full-width'); fb.classList.remove('visible'); tb.innerHTML = '<i class="fas fa-chevron-up"></i>'; } else { ec.classList.add('collapsed'); ep.classList.add('hidden'); cab.classList.add('full-width'); fb.classList.add('visible'); tb.innerHTML = '<i class="fas fa-chevron-down"></i>'; } }
+setInterval(() => { document.getElementById('phase1-v').textContent = (228 + Math.random() * 4).toFixed(1); document.getElementById('phase2-v').textContent = (228 + Math.random() * 4).toFixed(1); document.getElementById('phase3-v').textContent = (228 + Math.random() * 4).toFixed(1); document.getElementById('voltage-val').textContent = (395 + Math.random() * 10).toFixed(0) + 'V'; }, 3000);
+renderDiffGroups(); renderCircuitList(); updateBalanceBar(); updateStatus(); if (circuits[0]) selectCircuit(circuits[0].id); switchTab("circuits");
+</script>
+</body>
+</html>
